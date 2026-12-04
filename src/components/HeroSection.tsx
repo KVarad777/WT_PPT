@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownRight, Orbit, Play } from 'lucide-react';
+import { ArrowDownRight, Play } from 'lucide-react';
 import { HonestyBadge } from './LayoutShell';
-import { useSimulationStore } from '../engine/useSimulationStore';
 
 interface HeroSectionProps {
   requestCount: number;
@@ -23,8 +22,6 @@ export function HeroSection({
   onExploreArchitecture,
 }: HeroSectionProps) {
   const [clockText, setClockText] = useState(() => formatClock(new Date()));
-  const freeExplore = useSimulationStore((s) => s.freeExplore);
-  const setFreeExplore = useSimulationStore((s) => s.setFreeExplore);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -59,16 +56,6 @@ export function HeroSection({
           <button type="button" className="pill-btn" onClick={onExploreArchitecture}>
             <span>Explore the architecture</span>
             <ArrowDownRight size={14} strokeWidth={1.5} aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            className={`pill-btn pill-btn--sm ${freeExplore ? 'pill-btn--active' : ''}`}
-            aria-pressed={freeExplore}
-            onClick={() => setFreeExplore(!freeExplore)}
-          >
-            <Orbit size={13} strokeWidth={1.5} aria-hidden="true" />
-            <span>{freeExplore ? 'Orbiting 3D' : 'Free Explore'}</span>
           </button>
         </div>
 

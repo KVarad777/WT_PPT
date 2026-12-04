@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { DISTRICT_SLABS, type DistrictSlabDef } from './worldLayout';
-import { clayInk, claySlabTop, edgeLineYellow } from './sharedMaterials';
+import { clayInk, claySlabTop, edgeLineBone } from './sharedMaterials';
 
 function InstancedDotGrid() {
   const meshRef = useRef<THREE.InstancedMesh | null>(null);
@@ -31,8 +31,8 @@ function InstancedDotGrid() {
 
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]} frustumCulled>
-      <circleGeometry args={[0.032, 6]} />
-      <meshBasicMaterial color="#EDE7DB" transparent opacity={0.14} />
+      <circleGeometry args={[0.028, 6]} />
+      <meshBasicMaterial color="#EDE7DB" transparent opacity={0.06} depthWrite={false} />
     </instancedMesh>
   );
 }
@@ -53,30 +53,19 @@ function DistrictSlab({ slab, index }: { slab: DistrictSlabDef; index: number })
       startTimeRef.current = clock.getElapsedTime();
     }
     const elapsed = clock.getElapsedTime() - startTimeRef.current;
-    const delay = index * 0.14;
-    const t = Math.max(0, Math.min(1, (elapsed - delay) / 0.75));
-    // Cubic ease-out assembly rise
+    const delay = index * 0.12;
+    const t = Math.max(0, Math.min(1, (elapsed - delay) / 0.7));
     const eased = 1 - Math.pow(1 - t, 3);
-    grp.position.y = -0.8 + eased * 0.8;
-    grp.scale.setScalar(0.92 + eased * 0.08);
+    grp.position.y = -0.65 + eased * 0.65;
+    grp.scale.setScalar(0.94 + eased * 0.06);
   });
 
   return (
     <group ref={groupRef}>
-      {/* Baked soft drop shadow disc underneath each slab */}
-      <mesh
-        position={[slab.center[0] + 0.18, 0.008, slab.center[2] + 0.22]}
-        rotation={[-Math.PI / 2, 0, 0]}
-      >
-        <planeGeometry args={[slab.size[0] + 0.5, slab.size[2] + 0.5]} />
-        <meshBasicMaterial color="#000000" transparent opacity={0.55} />
-      </mesh>
-
       <mesh position={slab.center} material={claySlabTop}>
         <boxGeometry args={slab.size} />
       </mesh>
-
-      <lineSegments position={slab.center} geometry={edgeGeo} material={edgeLineYellow} />
+      <lineSegments position={slab.center} geometry={edgeGeo} material={edgeLineBone} />
     </group>
   );
 }
@@ -84,9 +73,8 @@ function DistrictSlab({ slab, index }: { slab: DistrictSlabDef; index: number })
 export function GroundAndPlatforms() {
   return (
     <group>
-      {/* Matte dark table ground */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} material={clayInk}>
-        <planeGeometry args={[110, 110]} />
+        <planeGeometry args={[120, 120]} />
       </mesh>
 
       <InstancedDotGrid />

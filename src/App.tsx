@@ -4,6 +4,7 @@ import { HeroSection } from './components/HeroSection';
 import { DomainSection } from './components/DomainSection';
 import { SystemWorkspace } from './components/SystemWorkspace';
 import { ControlDock } from './components/ControlDock';
+import { LeftRail } from './components/LeftRail';
 import { InspectorDrawer } from './components/InspectorDrawer';
 import { FooterSection } from './components/FooterSection';
 import { useSimulationStore } from './engine/useSimulationStore';
@@ -56,6 +57,40 @@ export function App() {
   const use2DFallback = isMobile || reducedMotion;
 
   useScrollCameraRail(!use2DFallback);
+
+  // Fade scroll section text smoothly as it approaches the 120px bottom dock safe-area
+  useEffect(() => {
+    if (reducedMotion) return;
+    let rafId = 0;
+
+    const updateDockFade = () => {
+      const dockZoneTop = window.innerHeight - 135;
+      const blocks = document.querySelectorAll<HTMLElement>('.story-copy');
+      blocks.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top > dockZoneTop) {
+          const dist = Math.min(1, (rect.top - dockZoneTop) / 90);
+          el.style.opacity = String(Math.max(0.08, 1 - dist * 0.92));
+        } else {
+          el.style.opacity = '1';
+        }
+      });
+    };
+
+    const onScroll = () => {
+      window.cancelAnimationFrame(rafId);
+      rafId = window.requestAnimationFrame(updateDockFade);
+    };
+
+    updateDockFade();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [reducedMotion]);
 
   // Single 60fps simulation ticker driving both 3D packets and 2D fallback
   useEffect(() => {
@@ -136,6 +171,7 @@ export function App() {
         <FooterSection />
       </div>
 
+      <LeftRail />
       <ControlDock />
       <InspectorDrawer />
     </LayoutShell>

@@ -1,101 +1,66 @@
 import { Html } from '@react-three/drei';
-import { ARCH_NODES, type NodeId, type PlatformId } from '../architectureGraph';
+import { ARCH_NODES, type NodeId } from '../architectureGraph';
 import { NODE_WORLD_POS } from './worldLayout';
 import { useSimulationStore } from '../../engine/useSimulationStore';
 
-const ANNOTATED_NODES: NodeId[] = [
-  'client-desktop',
-  'client-mobile',
-  'edge-lb',
-  'edge-tls',
-  'edge-cache',
-  'edge-gateway',
-  'api-express',
-  'mod-search',
-  'mod-appointment',
-  'mod-payment',
-  'mod-notification',
-  'db-primary',
-  'db-backups',
-  'ext-comms',
-  'ext-payment',
-  'plat-monitoring',
-];
-
-function isDistrictFocused(
-  nodePlatform: PlatformId,
-  activeDistrict: PlatformId | 'overview',
-  isActiveStepNode: boolean,
-): boolean {
-  if (isActiveStepNode) return true;
-  if (activeDistrict === 'overview') return true;
-  return nodePlatform === activeDistrict;
-}
-
 export function AnnotationsOverlay() {
-  const activeDistrict = useSimulationStore((s) => s.activeDistrict);
+  const hoveredNodeId = useSimulationStore((s) => s.hoveredNodeId);
   const events = useSimulationStore((s) => s.events);
   const currentStep = useSimulationStore((s) => s.currentStep);
   const selectNode = useSimulationStore((s) => s.selectNode);
   const activeEvent = events[currentStep];
 
+  // Show at most 2 node labels (current node + next node), plus hovered if different
+  // (The 3rd label during playback is the Packet payload tag in PacketTubesAndActors)
+  const visibleNodeIds: NodeId[] = [];
+  if (activeEvent) {
+    visibleNodeIds.push(activeEvent.from);
+    if (activeEvent.to !== activeEvent.from) {
+      visibleNodeIds.push(activeEvent.to);
+    }
+  }
+  if (hoveredNodeId && !visibleNodeIds.includes(hoveredNodeId)) {
+    // Keep total <= 3 labels including packet payload when hovering
+    if (visibleNodeIds.length >= 2) {
+      visibleNodeIds.shift();
+    }
+    visibleNodeIds.push(hoveredNodeId);
+  }
+
+  // Simple collision push-apart if two visible nodes are close in X/Z
+  const fromPos = activeEvent ? NODE_WORLD_POS[activeEvent.from] : null;
+  const toPos = activeEvent ? NODE_WORLD_POS[activeEvent.to] : null;
+  const isClosePair =
+    fromPos && toPos && Math.hypot(fromPos[0] - toPos[0], fromPos[2] - toPos[2]) < 3.4;
+
   return (
     <group>
-      {ANNOTATED_NODES.map((nodeId) => {
+      {visibleNodeIds.map((nodeId) => {
         const node = ARCH_NODES.find((n) => n.id === nodeId);
         if (!node) return null;
         const pos = NODE_WORLD_POS[nodeId];
-        const isStepActive = activeEvent?.to === nodeId || activeEvent?.from === nodeId;
-        const focused = isDistrictFocused(node.platform, activeDistrict, isStepActive);
-        const opacity = activeDistrict === 'overview' && !isStepActive ? 0.65 : focused ? 1 : 0.2;
+        const isTarget = activeEvent?.to === nodeId;
+        const yLift = isClosePair && isTarget ? 2.1 : 1.45;
 
         return (
           <Html
             key={nodeId}
-            position={[pos[0], pos[1] + 1.45, pos[2]]}
+            position={[pos[0], pos[1] + yLift, pos[2]]}
             center
-            distanceFactor={16}
-            style={{
-              pointerEvents: opacity > 0.4 ? 'auto' : 'none',
-              opacity,
-              transition: 'opacity 300ms ease',
-            }}
+            zIndexRange={[10, 15]}
+            style={{ pointerEvents: 'auto' }}
           >
             <button
               type="button"
               onClick={() => selectNode(node.id)}
+              className="scene-annotation-btn"
               style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 2,
-                background: 'transparent',
-                border: 'none',
-                padding: 0,
-                color: isStepActive ? '#F5C542' : '#EDE7DB',
-                fontFamily: 'var(--font-mono)',
-                fontSize: '9.5px',
-                whiteSpace: 'nowrap',
+                color: isTarget ? '#F5C542' : '#EDE7DB',
               }}
             >
-              <span
-                style={{
-                  padding: '2px 7px',
-                  borderRadius: '999px',
-                  background: 'rgba(10, 10, 10, 0.78)',
-                  letterSpacing: '0.06em',
-                }}
-              >
+              <span>
                 {node.title} · <span style={{ color: '#9A9488' }}>{node.slides}</span>
               </span>
-              <span
-                aria-hidden="true"
-                style={{
-                  width: 1,
-                  height: 16,
-                  background: isStepActive ? '#F5C542' : 'rgba(237, 231, 219, 0.35)',
-                }}
-              />
             </button>
           </Html>
         );

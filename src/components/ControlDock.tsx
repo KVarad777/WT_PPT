@@ -1,15 +1,5 @@
 import { useState } from 'react';
-import {
-  Crosshair,
-  Orbit,
-  PanelRight,
-  Pause,
-  Play,
-  RotateCcw,
-  SkipBack,
-  SkipForward,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { Pause, Play, RotateCcw, SkipBack, SkipForward, SlidersHorizontal } from 'lucide-react';
 import { SCENARIO_LIST } from '../scenarios';
 import { useSimulationStore, type PlaybackSpeed } from '../engine/useSimulationStore';
 import type { FaultConfig, ScenarioId } from '../engine/types';
@@ -33,9 +23,6 @@ export function ControlDock() {
     currentStep,
     isPlaying,
     speed,
-    followPacket,
-    freeExplore,
-    inspectorOpen,
     selectScenario,
     toggleFault,
     togglePlay,
@@ -43,16 +30,10 @@ export function ControlDock() {
     stepBackward,
     restart,
     setSpeed,
-    setFollowPacket,
-    setFreeExplore,
-    setActiveDistrict,
-    setInspectorOpen,
   } = useSimulationStore();
 
   const [showFaults, setShowFaults] = useState(false);
   const speeds: PlaybackSpeed[] = [0.5, 1, 2];
-  const progressPct =
-    events.length > 1 ? Math.round((currentStep / (events.length - 1)) * 100) : 100;
 
   return (
     <div className="dock-pill-bar" role="region" aria-label="Simulation controls">
@@ -72,10 +53,7 @@ export function ControlDock() {
         </div>
       )}
 
-      <div className="dock-progress-track" aria-hidden="true">
-        <div className="dock-progress-fill" style={{ width: `${progressPct}%` }} />
-      </div>
-
+      {/* Single-row bottom dock */}
       <div className="dock-cluster">
         <label htmlFor="scenario-select" className="sr-only">
           Select scenario
@@ -98,8 +76,8 @@ export function ControlDock() {
           className="circle-btn"
           onClick={stepBackward}
           disabled={currentStep <= 0}
-          aria-label="Step backward"
-          title="Step backward (Left Arrow)"
+          aria-label="Previous step"
+          title="Previous step (Left Arrow)"
         >
           <SkipBack size={14} strokeWidth={1.5} />
         </button>
@@ -123,8 +101,8 @@ export function ControlDock() {
           className="circle-btn"
           onClick={stepForward}
           disabled={currentStep >= events.length - 1}
-          aria-label="Step forward"
-          title="Step forward (Right Arrow)"
+          aria-label="Next step"
+          title="Next step (Right Arrow)"
         >
           <SkipForward size={14} strokeWidth={1.5} />
         </button>
@@ -139,16 +117,18 @@ export function ControlDock() {
           <RotateCcw size={13} strokeWidth={1.5} />
         </button>
 
-        {speeds.map((s) => (
-          <button
-            key={s}
-            type="button"
-            className={`pill-btn pill-btn--sm ${speed === s ? 'pill-btn--active' : ''}`}
-            onClick={() => setSpeed(s)}
-          >
-            {s}x
-          </button>
-        ))}
+        <div className="dock-speed-group" role="group" aria-label="Playback speed">
+          {speeds.map((s) => (
+            <button
+              key={s}
+              type="button"
+              className={`pill-btn pill-btn--sm ${speed === s ? 'pill-btn--active' : ''}`}
+              onClick={() => setSpeed(s)}
+            >
+              {s}x
+            </button>
+          ))}
+        </div>
 
         <button
           type="button"
@@ -158,43 +138,6 @@ export function ControlDock() {
         >
           <SlidersHorizontal size={12} strokeWidth={1.5} />
           <span>Faults</span>
-        </button>
-
-        <button
-          type="button"
-          className={`pill-btn pill-btn--sm ${followPacket ? 'pill-btn--active' : ''}`}
-          aria-pressed={followPacket}
-          onClick={() => setFollowPacket(!followPacket)}
-          title="Follow active request packet"
-        >
-          <Crosshair size={12} strokeWidth={1.5} />
-          <span>Follow</span>
-        </button>
-
-        <button
-          type="button"
-          className={`pill-btn pill-btn--sm ${freeExplore ? 'pill-btn--active' : ''}`}
-          aria-pressed={freeExplore}
-          onClick={() => {
-            const next = !freeExplore;
-            setFreeExplore(next);
-            if (!next) setActiveDistrict('overview');
-          }}
-          title="Toggle free 3D orbit"
-        >
-          <Orbit size={12} strokeWidth={1.5} />
-          <span>Orbit</span>
-        </button>
-
-        <button
-          type="button"
-          className={`pill-btn pill-btn--sm ${inspectorOpen ? 'pill-btn--active' : ''}`}
-          aria-pressed={inspectorOpen}
-          onClick={() => setInspectorOpen(!inspectorOpen)}
-          title="Toggle inspector sheet"
-        >
-          <PanelRight size={12} strokeWidth={1.5} />
-          <span>Inspect</span>
         </button>
       </div>
     </div>

@@ -77,35 +77,6 @@ export function SystemWorkspace({ use2DFallback, reducedMotion }: SystemWorkspac
           : ''}
       </div>
 
-      {currentEvent?.laneSummary && (
-        <div className="lane-pills interactive" aria-label="Parallel transaction lanes">
-          <div className="lane-pill">
-            <span>{currentEvent.laneSummary.laneA.label}</span>
-            <span
-              style={{
-                color:
-                  currentEvent.laneSummary.laneA.status === 'ok' ? 'var(--mint)' : 'var(--accent)',
-              }}
-            >
-              {currentEvent.laneSummary.laneA.detail}
-            </span>
-          </div>
-          <div className="lane-pill">
-            <span>{currentEvent.laneSummary.laneB.label}</span>
-            <span
-              style={{
-                color:
-                  currentEvent.laneSummary.laneB.status === 'err'
-                    ? 'var(--coral)'
-                    : 'var(--accent)',
-              }}
-            >
-              {currentEvent.laneSummary.laneB.detail}
-            </span>
-          </div>
-        </div>
-      )}
-
       {use2DFallback && (
         <div className="fallback-2d-wrap" aria-label="2D architecture fallback">
           <IsometricBoard

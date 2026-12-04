@@ -51,7 +51,6 @@ export function DataEntities() {
   const activeEvent = events[currentStep];
   const backupRef = useRef<THREE.Group | null>(null);
 
-  // Determine slot #42 ring status from live simulation dbSnapshot
   const slot42 = activeEvent?.dbSnapshot.availability.find((s) => s.id === 42);
   const isClaimingNow =
     activeEvent?.label.includes('HOLD') ||
@@ -68,9 +67,13 @@ export function DataEntities() {
         ? clayMint
         : clayBone;
 
+  const isBackupActive = activeEvent?.to === 'db-backups';
+
   useFrame(({ clock }) => {
     if (backupRef.current) {
-      backupRef.current.position.y = Math.sin(clock.getElapsedTime() * 1.4) * 0.08;
+      backupRef.current.position.y = isBackupActive
+        ? Math.sin(clock.getElapsedTime() * 2) * 0.08
+        : 0;
     }
   });
 
@@ -90,23 +93,22 @@ export function DataEntities() {
 
   return (
     <group>
-      {/* Relational DB: 7 cylinder stacks + ER relationship lines */}
       <EntityWrapper
         nodeId="db-primary"
         label="Relational DB Vault (7 Tables)"
+        platform="data"
         position={NODE_WORLD_POS['db-primary']}
         staggerIndex={11}
         onCustomClick={() => setInspectorTab('data')}
       >
-        {/* Glowing 3D ER relationship lines */}
         {linkPoints.map((l) => (
           <Line
             key={l.key}
             points={l.pts}
-            color="#F5C542"
-            lineWidth={1.2}
+            color="#EDE7DB"
+            lineWidth={1.0}
             transparent
-            opacity={0.55}
+            opacity={0.28}
           />
         ))}
 
@@ -147,10 +149,10 @@ export function DataEntities() {
         })}
       </EntityWrapper>
 
-      {/* Backups: Ghost/translucent duplicate stack */}
       <EntityWrapper
         nodeId="db-backups"
         label="Point-in-Time Backups"
+        platform="data"
         position={NODE_WORLD_POS['db-backups']}
         staggerIndex={12}
       >

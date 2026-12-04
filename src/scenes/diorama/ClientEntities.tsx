@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { EntityWrapper } from './EntityWrapper';
 import { NODE_WORLD_POS } from './worldLayout';
-import { clayBone, clayCharcoal, clayCoral, clayMint, clayYellow } from './sharedMaterials';
+import { clayBone, clayCharcoal, clayCoral, clayMint } from './sharedMaterials';
 import { useSimulationStore } from '../../engine/useSimulationStore';
 
 function PatientFigure({
   position,
   mood,
+  resultTag,
 }: {
   position: [number, number, number];
   mood: 'idle' | 'happy' | 'slump';
+  resultTag: { text: string; color: string } | null;
 }) {
   const figRef = useRef<THREE.Group | null>(null);
   const headRef = useRef<THREE.Mesh | null>(null);
@@ -31,7 +34,7 @@ function PatientFigure({
       head.position.y = 0.64;
       grp.rotation.x = 0.24;
     } else {
-      grp.position.y = position[1] + Math.sin(t * 2.2) * 0.025;
+      grp.position.y = position[1];
       head.position.y = 0.72;
       grp.rotation.x = THREE.MathUtils.lerp(grp.rotation.x, 0, 0.1);
     }
@@ -47,6 +50,18 @@ function PatientFigure({
       <mesh ref={headRef} position={[0, 0.72, 0]} material={clayBone}>
         <sphereGeometry args={[0.12, 10, 10]} />
       </mesh>
+      {resultTag && (
+        <Html
+          position={[0, 1.15, 0]}
+          center
+          zIndexRange={[10, 15]}
+          style={{ pointerEvents: 'none' }}
+        >
+          <div className="scene-pill-tag" style={{ color: resultTag.color }}>
+            {resultTag.text}
+          </div>
+        </Html>
+      )}
     </group>
   );
 }
@@ -58,7 +73,12 @@ export function ClientEntities() {
 
   const phoneRef = useRef<THREE.Group | null>(null);
 
-  // Animated canvas texture for the desktop monitor showing search bar + doctor cards
+  const isDesktopActive =
+    activeEvent?.to === 'client-desktop' || activeEvent?.from === 'client-desktop';
+  const isMobileActive =
+    activeEvent?.to === 'client-mobile' || activeEvent?.from === 'client-mobile';
+
+  // Animated canvas texture for desktop monitor
   const screenTexture = useMemo(() => {
     if (typeof document === 'undefined') return null;
     const canvas = document.createElement('canvas');
@@ -78,8 +98,8 @@ export function ClientEntities() {
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     if (phoneRef.current) {
-      phoneRef.current.rotation.y = Math.sin(t * 0.9) * 0.38;
-      phoneRef.current.position.y = 0.72 + Math.sin(t * 1.8) * 0.06;
+      phoneRef.current.rotation.y = isMobileActive ? Math.sin(t * 1.4) * 0.42 : 0.25;
+      phoneRef.current.position.y = 0.72 + (isMobileActive ? Math.sin(t * 2.2) * 0.06 : 0);
     }
 
     if (screenTexture) {
@@ -88,10 +108,9 @@ export function ClientEntities() {
         ctx.fillStyle = '#0A0A0A';
         ctx.fillRect(0, 0, 256, 160);
 
-        // Search bar
         ctx.fillStyle = '#16130F';
         ctx.fillRect(16, 16, 224, 24);
-        ctx.strokeStyle = '#F5C542';
+        ctx.strokeStyle = isDesktopActive ? '#F5C542' : '#EDE7DB';
         ctx.lineWidth = 2;
         ctx.strokeRect(16, 16, 224, 24);
 
@@ -99,13 +118,12 @@ export function ClientEntities() {
         ctx.font = '12px monospace';
         ctx.fillText('q=Cardiology', 24, 32);
 
-        // Animated doctor cards
-        const pulse = Math.floor((t * 1.5) % 3);
+        const pulse = isDesktopActive ? Math.floor((t * 2) % 3) : 0;
         for (let i = 0; i < 3; i++) {
           const y = 52 + i * 32;
           ctx.fillStyle = i === pulse ? '#241F18' : '#16130F';
           ctx.fillRect(16, y, 224, 24);
-          ctx.fillStyle = i === pulse ? '#F5C542' : '#6EE7B7';
+          ctx.fillStyle = i === pulse ? '#6EE7B7' : '#6E685F';
           ctx.fillRect(22, y + 6, 8, 12);
           ctx.fillStyle = '#EDE7DB';
           ctx.fillText(`Dr. Slot #${41 + i}`, 38, y + 16);
@@ -116,7 +134,9 @@ export function ClientEntities() {
   });
 
   const patientAMood: 'idle' | 'happy' | 'slump' =
-    activeEvent?.to === 'client-desktop' && activeEvent.httpStatus === 201
+    activeEvent?.laneSummary?.laneA.status === 'ok' ||
+    (activeEvent?.to === 'client-desktop' &&
+      (activeEvent.httpStatus === 201 || activeEvent.httpStatus === 200))
       ? 'happy'
       : activeEvent?.to === 'client-desktop' && activeEvent.status === 'err'
         ? 'slump'
@@ -130,16 +150,34 @@ export function ClientEntities() {
         ? 'happy'
         : 'idle';
 
+  const patientATag = activeEvent?.laneSummary
+    ? activeEvent.laneSummary.laneA.status === 'ok'
+      ? { text: `A: ${activeEvent.laneSummary.laneA.detail}`, color: '#6EE7B7' }
+      : null
+    : patientAMood === 'happy'
+      ? { text: `${activeEvent?.httpStatus ?? 201} OK`, color: '#6EE7B7' }
+      : patientAMood === 'slump'
+        ? { text: `${activeEvent?.httpStatus ?? 'ERR'}`, color: '#FF6B4A' }
+        : null;
+
+  const patientBTag = activeEvent?.laneSummary
+    ? activeEvent.laneSummary.laneB.status === 'err'
+      ? { text: `B: ${activeEvent.laneSummary.laneB.detail}`, color: '#FF6B4A' }
+      : null
+    : patientBMood === 'slump'
+      ? { text: `${activeEvent?.httpStatus ?? 409}`, color: '#FF6B4A' }
+      : null;
+
   return (
     <group>
       {/* Desktop Browser + Desk + Patient A */}
       <EntityWrapper
         nodeId="client-desktop"
         label="React Desktop Browser"
+        platform="clients"
         position={NODE_WORLD_POS['client-desktop']}
         staggerIndex={0}
       >
-        {/* Desk */}
         <mesh position={[0, 0.34, 0]} material={clayCharcoal}>
           <boxGeometry args={[1.3, 0.08, 0.78]} />
         </mesh>
@@ -156,14 +194,12 @@ export function ClientEntities() {
           <boxGeometry args={[0.08, 0.32, 0.08]} />
         </mesh>
 
-        {/* Monitor stand + bezel */}
         <mesh position={[0, 0.48, -0.1]} material={clayBone}>
           <boxGeometry args={[0.14, 0.2, 0.1]} />
         </mesh>
         <mesh position={[0, 0.78, -0.1]} material={clayCharcoal}>
           <boxGeometry args={[1.02, 0.64, 0.08]} />
         </mesh>
-        {/* Animated screen */}
         {screenTexture && (
           <mesh position={[0, 0.78, -0.055]}>
             <planeGeometry args={[0.92, 0.54]} />
@@ -171,17 +207,17 @@ export function ClientEntities() {
           </mesh>
         )}
 
-        <PatientFigure position={[-0.85, 0, 0.45]} mood={patientAMood} />
+        <PatientFigure position={[-0.85, 0, 0.45]} mood={patientAMood} resultTag={patientATag} />
       </EntityWrapper>
 
       {/* Floating Mobile Browser + Patient B */}
       <EntityWrapper
         nodeId="client-mobile"
         label="React Mobile Browser"
+        platform="clients"
         position={NODE_WORLD_POS['client-mobile']}
         staggerIndex={1}
       >
-        {/* Pedestal ring */}
         <mesh position={[0, 0.05, 0]} material={clayCharcoal}>
           <cylinderGeometry args={[0.42, 0.48, 0.1, 12]} />
         </mesh>
@@ -190,12 +226,12 @@ export function ClientEntities() {
           <mesh material={clayCharcoal}>
             <boxGeometry args={[0.46, 0.86, 0.07]} />
           </mesh>
-          <mesh position={[0, 0, 0.04]} material={clayYellow}>
+          <mesh position={[0, 0, 0.04]} material={clayBone}>
             <planeGeometry args={[0.38, 0.72]} />
           </mesh>
         </group>
 
-        <PatientFigure position={[0.72, 0, 0.25]} mood={patientBMood} />
+        <PatientFigure position={[0.72, 0, 0.25]} mood={patientBMood} resultTag={patientBTag} />
       </EntityWrapper>
     </group>
   );

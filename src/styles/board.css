@@ -1,10 +1,10 @@
-/* Pill Control Dock, Open-Sheet Inspector & 2D Mobile/Reduced-Motion Fallback */
+/* Pill Control Dock (z:50), Left Rail (z:30), Open-Sheet Inspector (z:40) & 2D Fallback */
 .dock-pill-bar {
   position: fixed;
   left: 50%;
-  bottom: 20px;
+  bottom: 18px;
   transform: translateX(-50%);
-  z-index: 65;
+  z-index: 50;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -16,23 +16,31 @@
 .dock-cluster {
   pointer-events: auto;
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  justify-content: center;
   gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(10, 10, 10, 0.84);
+  background: rgba(10, 10, 10, 0.88);
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.dock-speed-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .dock-select-pill {
   background: transparent;
   border: 1px solid var(--hairline-strong);
   border-radius: 999px;
-  padding: 6px 12px;
+  padding: 5px 12px;
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--bone);
+  max-width: 210px;
 }
 
 .dock-select-pill option {
@@ -48,35 +56,37 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: rgba(10, 10, 10, 0.84);
+  background: rgba(10, 10, 10, 0.9);
 }
 
-.dock-progress-track {
-  width: min(440px, 80vw);
-  height: 3px;
-  background: rgba(237, 231, 219, 0.16);
+/* Left Vertical Icon Rail (z-index: 30) */
+.left-icon-rail {
+  position: fixed;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 6px;
   border-radius: 999px;
-  overflow: hidden;
+  background: rgba(10, 10, 10, 0.78);
   pointer-events: auto;
 }
 
-.dock-progress-fill {
-  height: 100%;
-  background: var(--accent);
-  transition: width 180ms ease;
-}
-
-/* Open Vertical Sheet Inspector (NO border/card, faint dark scrim behind text) */
+/* Open Vertical Sheet Inspector (z-index: 40, fixed 340px width, 100vh minus header) */
 .inspector-sheet {
   position: fixed;
-  top: 68px;
-  right: 16px;
-  bottom: 92px;
-  width: min(360px, calc(100vw - 32px));
-  z-index: 60;
+  top: calc(var(--header-height) + 8px);
+  right: 12px;
+  height: calc(100vh - var(--header-height) - 96px);
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  z-index: 40;
   padding: 16px 18px;
-  border-radius: 16px;
-  background: rgba(10, 10, 10, 0.78);
+  border-radius: 14px;
+  background: rgba(10, 10, 10, 0.86);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -93,7 +103,7 @@
 
 .inspector-sheet__tabs {
   display: flex;
-  gap: 16px;
+  gap: 14px;
   padding-bottom: 6px;
 }
 
@@ -124,7 +134,9 @@
 
 .inspector-sheet__body {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -135,11 +147,12 @@
   margin: 0;
   padding: 8px 10px;
   border-left: 2px solid var(--hairline-strong);
-  background: rgba(22, 19, 15, 0.68);
+  background: rgba(22, 19, 15, 0.72);
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.55;
   overflow-x: auto;
+  max-width: 100%;
 }
 
 .code-line {
@@ -186,42 +199,23 @@
   animation: flashRowYellow 600ms ease-out;
 }
 
-/* System Overview & Parallel Lanes */
+/* System Overview & 2D Fallback */
 .system-overview-band {
   min-height: 76vh;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: 96px var(--space-4) 48px;
+  padding: 104px var(--space-4) 128px 68px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
+  gap: var(--space-3);
 }
 
-.lane-pills {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 400px;
-  margin-top: 12px;
-}
-
-.lane-pill {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--scrim);
-  font-family: var(--font-mono);
-  font-size: 11px;
-}
-
-/* 2D SVG Fallback (mobile + prefers-reduced-motion) */
 .fallback-2d-wrap {
   pointer-events: auto;
   width: 100%;
   max-width: 1100px;
-  margin: 16px auto;
+  margin: 12px auto;
   padding: 12px;
   background: var(--charcoal-soft);
   border-radius: 12px;
@@ -252,6 +246,20 @@
 
 .mobile-flow-node--active {
   border-color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .left-icon-rail {
+    top: auto;
+    bottom: 84px;
+    left: 10px;
+    transform: none;
+    flex-direction: row;
+  }
+
+  .system-overview-band {
+    padding: 84px var(--space-3) 128px;
+  }
 }
 
 @media (max-width: 720px) {

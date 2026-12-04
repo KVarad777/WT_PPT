@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
+import { Info, ShieldAlert } from 'lucide-react';
 import { CustomCursor } from './CustomCursor';
 
 interface LayoutShellProps {
@@ -7,14 +7,48 @@ interface LayoutShellProps {
 }
 
 export function HonestyBadge({ inHeader = false }: { inHeader?: boolean }) {
+  const [popoverOpen, setPopoverOpen] = useState(false);
+
+  if (!inHeader) {
+    return (
+      <div
+        className="honesty-pill"
+        role="status"
+        aria-label="Conceptual simulation. Not Practo's actual infrastructure or source code."
+      >
+        <ShieldAlert size={13} strokeWidth={1.5} color="var(--accent)" aria-hidden="true" />
+        <span>Conceptual simulation. Not Practo&apos;s actual infrastructure or source code.</span>
+      </div>
+    );
+  }
+
   return (
-    <div
-      className={`honesty-pill ${inHeader ? 'honesty-pill--header' : ''}`}
-      role="status"
-      aria-label="Conceptual simulation. Not Practo's actual infrastructure or source code."
-    >
-      <ShieldAlert size={13} strokeWidth={1.5} color="var(--accent)" aria-hidden="true" />
-      <span>Conceptual simulation. Not Practo&apos;s actual infrastructure or source code.</span>
+    <div className="honesty-wrap">
+      <div
+        className="honesty-pill honesty-pill--header"
+        role="status"
+        aria-label="Conceptual simulation. Not Practo's actual infrastructure or source code."
+      >
+        <ShieldAlert size={13} strokeWidth={1.5} color="var(--accent)" aria-hidden="true" />
+        <span>Conceptual simulation. Not Practo&apos;s actual infrastructure or source code.</span>
+      </div>
+
+      <button
+        type="button"
+        className="circle-btn honesty-info-btn"
+        aria-label="Simulation disclaimer"
+        aria-expanded={popoverOpen}
+        onClick={() => setPopoverOpen((v) => !v)}
+        title="Conceptual simulation disclaimer"
+      >
+        <Info size={14} strokeWidth={1.5} color="var(--accent)" aria-hidden="true" />
+      </button>
+
+      {popoverOpen && (
+        <div className="honesty-popover" role="dialog" aria-label="Honesty notice">
+          Conceptual simulation. Not Practo&apos;s actual infrastructure or source code.
+        </div>
+      )}
     </div>
   );
 }
@@ -39,7 +73,7 @@ export function LayoutShell({ children }: LayoutShellProps) {
             <span>REQUEST JOURNEY</span>
           </a>
 
-          <nav aria-label="Primary sections">
+          <nav className="top-nav__center" aria-label="Primary sections">
             <ul className="top-nav__links">
               <li>
                 <a href="#domain" className="top-nav__link">

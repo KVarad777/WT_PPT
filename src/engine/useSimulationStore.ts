@@ -1,10 +1,11 @@
 import { create } from 'zustand';
 import { DEFAULT_FAULTS, type FaultConfig, type ScenarioId, type SimEvent } from './types';
 import { runScenario } from '../scenarios';
-import type { NodeId } from '../scenes/architectureGraph';
+import type { NodeId, PlatformId } from '../scenes/architectureGraph';
 
 export type InspectorTab = 'request' | 'response' | 'code' | 'data' | 'log';
 export type PlaybackSpeed = 0.5 | 1 | 2;
+export type CameraFocusTarget = PlatformId | 'overview';
 
 export interface SimulationState {
   scenarioId: ScenarioId;
@@ -19,7 +20,12 @@ export interface SimulationState {
   inspectorTab: InspectorTab;
   inspectorOpen: boolean;
   selectedNodeId: NodeId | null;
+  hoveredNodeId: NodeId | null;
+  hoveredEntityLabel: string | null;
   followPacket: boolean;
+  freeExplore: boolean;
+  activeDistrict: CameraFocusTarget;
+  activeTableFocus: string | null;
 
   selectScenario: (scenarioId: ScenarioId, autoPlay?: boolean) => void;
   toggleFault: (key: keyof FaultConfig) => void;
@@ -35,7 +41,11 @@ export interface SimulationState {
   setInspectorTab: (tab: InspectorTab) => void;
   setInspectorOpen: (open: boolean) => void;
   selectNode: (nodeId: NodeId | null) => void;
+  setHoverEntity: (nodeId: NodeId | null, label: string | null) => void;
   setFollowPacket: (follow: boolean) => void;
+  setFreeExplore: (free: boolean) => void;
+  setActiveDistrict: (district: CameraFocusTarget) => void;
+  setActiveTableFocus: (tableName: string | null) => void;
   jumpToScenarioStep: (scenarioId: ScenarioId, stepIndex?: number, autoPlay?: boolean) => void;
 }
 
@@ -54,9 +64,14 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
   requestCount: 1,
   pulsingNodeId: null,
   inspectorTab: 'code',
-  inspectorOpen: true,
+  inspectorOpen: false,
   selectedNodeId: null,
+  hoveredNodeId: null,
+  hoveredEntityLabel: null,
   followPacket: false,
+  freeExplore: false,
+  activeDistrict: 'overview',
+  activeTableFocus: null,
 
   selectScenario: (scenarioId, autoPlay = true) => {
     const faults = get().faults;
@@ -187,7 +202,7 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
       return;
     }
 
-    const stepTransitMs = Math.max(480, Math.min(1150, currentEvent.duration * 16));
+    const stepTransitMs = Math.max(850, Math.min(1550, currentEvent.duration * 26));
     const nextProgress = packetProgress + (deltaMs * speed) / stepTransitMs;
 
     if (nextProgress >= 1) {
@@ -211,8 +226,12 @@ export const useSimulationStore = create<SimulationState>((set, get) => ({
 
   setInspectorTab: (inspectorTab) => set({ inspectorTab, inspectorOpen: true }),
   setInspectorOpen: (inspectorOpen) => set({ inspectorOpen }),
-  selectNode: (selectedNodeId) => set({ selectedNodeId, inspectorOpen: true }),
+  selectNode: (selectedNodeId) => set({ selectedNodeId, inspectorOpen: Boolean(selectedNodeId) }),
+  setHoverEntity: (hoveredNodeId, hoveredEntityLabel) => set({ hoveredNodeId, hoveredEntityLabel }),
   setFollowPacket: (followPacket) => set({ followPacket }),
+  setFreeExplore: (freeExplore) => set({ freeExplore }),
+  setActiveDistrict: (activeDistrict) => set({ activeDistrict }),
+  setActiveTableFocus: (activeTableFocus) => set({ activeTableFocus }),
 
   jumpToScenarioStep: (scenarioId, stepIndex = 0, autoPlay = true) => {
     const events = buildInitialEvents(scenarioId, get().faults);
