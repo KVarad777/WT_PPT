@@ -3,6 +3,7 @@ import {
   HttpError,
   MockExpressRouter,
   jsonParser,
+  namedMiddleware,
   requireLogin,
   validateSlotBody,
   type MockRequest,
@@ -79,28 +80,38 @@ export function createPractoMockApp(
 ): MockExpressRouter {
   const router = new MockExpressRouter();
 
-  router.register('GET', '/api/doctors', jsonParser, function doctorSearchHandler(req) {
-    const q = req.query?.q ?? '';
-    const doctors = db.searchDoctors(q);
-    return {
-      status: 200,
-      body: { query: q, count: doctors.length, doctors },
-      middlewareTrace: [],
-    };
-  });
+  router.register(
+    'GET',
+    '/api/doctors',
+    jsonParser,
+    namedMiddleware('doctorSearchHandler', (req) => {
+      const q = req.query?.q ?? '';
+      const doctors = db.searchDoctors(q);
+      return {
+        status: 200,
+        body: { query: q, count: doctors.length, doctors },
+        middlewareTrace: [],
+      };
+    }),
+  );
 
-  router.register('GET', '/api/slots', jsonParser, function slotListHandler(req) {
-    const doctorId = Number(req.query?.doctorId ?? 101);
-    if (!Number.isInteger(doctorId) || doctorId <= 0) {
-      throw new HttpError(400, 'INVALID_DOCTOR_ID', 'doctorId must be a positive integer');
-    }
-    const slots = db.getSlotsByDoctor(doctorId);
-    return {
-      status: 200,
-      body: { doctorId, slots },
-      middlewareTrace: [],
-    };
-  });
+  router.register(
+    'GET',
+    '/api/slots',
+    jsonParser,
+    namedMiddleware('slotListHandler', (req) => {
+      const doctorId = Number(req.query?.doctorId ?? 101);
+      if (!Number.isInteger(doctorId) || doctorId <= 0) {
+        throw new HttpError(400, 'INVALID_DOCTOR_ID', 'doctorId must be a positive integer');
+      }
+      const slots = db.getSlotsByDoctor(doctorId);
+      return {
+        status: 200,
+        body: { doctorId, slots },
+        middlewareTrace: [],
+      };
+    }),
+  );
 
   router.register(
     'POST',
@@ -108,7 +119,7 @@ export function createPractoMockApp(
     jsonParser,
     requireLogin,
     validateSlotBody,
-    function appointmentBookingHandler(req) {
+    namedMiddleware('appointmentBookingHandler', (req) => {
       const patientId = req.session!.userId;
       const slotId = req.body!.slotId as number;
       const result = bookSlotTransactional(db, patientId, slotId, getBookingOptions());
@@ -117,7 +128,7 @@ export function createPractoMockApp(
         body: result,
         middlewareTrace: [],
       };
-    },
+    }),
   );
 
   return router;

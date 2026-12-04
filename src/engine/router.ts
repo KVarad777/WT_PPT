@@ -27,7 +27,14 @@ export class HttpError extends Error {
   }
 }
 
-export type MiddlewareFn = (req: MockRequest, next: () => MockResponse) => MockResponse;
+export type MiddlewareFn = ((req: MockRequest, next: () => MockResponse) => MockResponse) & {
+  middlewareName?: string;
+};
+
+export function namedMiddleware(name: string, fn: MiddlewareFn): MiddlewareFn {
+  fn.middlewareName = name;
+  return fn;
+}
 
 export class MockExpressRouter {
   private readonly routes: Array<{
@@ -80,7 +87,7 @@ export class MockExpressRouter {
         throw new HttpError(500, 'NO_HANDLER', 'Route terminated without response');
       }
       const fn = route.chain[index];
-      const stepName = fn.name || `mw_${index}`;
+      const stepName = fn.middlewareName || fn.name || `mw_${index}`;
       middlewareTrace.push(stepName);
       return fn(req, () => executeAt(index + 1));
     };
@@ -92,7 +99,7 @@ export class MockExpressRouter {
   }
 }
 
-export const jsonParser: MiddlewareFn = function jsonParser(req, next) {
+export const jsonParser: MiddlewareFn = namedMiddleware('jsonParser', (req, next) => {
   if (typeof req.rawBody === 'string') {
     try {
       req.body = JSON.parse(req.rawBody) as Record<string, unknown>;
@@ -103,9 +110,9 @@ export const jsonParser: MiddlewareFn = function jsonParser(req, next) {
     req.body = { ...req.rawBody };
   }
   return next();
-};
+});
 
-export const requireLogin: MiddlewareFn = function requireLogin(req, next) {
+export const requireLogin: MiddlewareFn = namedMiddleware('requireLogin', (req, next) => {
   const auth = req.headers.authorization ?? req.headers.Authorization;
   if (!auth || !auth.startsWith('Bearer sess_')) {
     throw new HttpError(401, 'UNAUTHORIZED', 'Valid session token is required');
@@ -117,12 +124,12 @@ export const requireLogin: MiddlewareFn = function requireLogin(req, next) {
   }
   req.session = { userId: rawId };
   return next();
-};
+});
 
-export const validateSlotBody: MiddlewareFn = function validateSlotBody(req, next) {
+export const validateSlotBody: MiddlewareFn = namedMiddleware('validateSlotBody', (req, next) => {
   const slotId = req.body?.slotId;
   if (typeof slotId !== 'number' || !Number.isInteger(slotId) || slotId <= 0) {
     throw new HttpError(400, 'INVALID_SLOT_ID', 'slotId must be a positive integer');
   }
   return next();
-};
+});
