@@ -478,7 +478,7 @@ export function getNodeById(id: NodeId): ArchNode {
   return found;
 }
 
-export function buildEdgeSvgPath(fromId: NodeId, toId: NodeId): string {
+export function getEdgeScreenPoints(fromId: NodeId, toId: NodeId): ScreenPoint[] {
   const from = getNodeById(fromId);
   const to = getNodeById(toId);
   const matched = ARCH_EDGES.find(
@@ -492,10 +492,46 @@ export function buildEdgeSvgPath(fromId: NodeId, toId: NodeId): string {
   }
   isoPoints.push({ x: to.ix, y: to.iy });
 
-  return isoPoints
-    .map((pt, idx) => {
-      const sp = isoToScreen(pt.x, pt.y, pt.z ?? 0);
-      return `${idx === 0 ? 'M' : 'L'} ${sp.x.toFixed(1)} ${sp.y.toFixed(1)}`;
-    })
+  return isoPoints.map((pt) => isoToScreen(pt.x, pt.y, pt.z ?? 0));
+}
+
+export function buildEdgeSvgPath(fromId: NodeId, toId: NodeId): string {
+  return getEdgeScreenPoints(fromId, toId)
+    .map((sp, idx) => `${idx === 0 ? 'M' : 'L'} ${sp.x.toFixed(1)} ${sp.y.toFixed(1)}`)
     .join(' ');
+}
+
+export function sampleEdgePoint(fromId: NodeId, toId: NodeId, progress: number): ScreenPoint {
+  const pts = getEdgeScreenPoints(fromId, toId);
+  if (pts.length === 0) return { x: 0, y: 0 };
+  if (pts.length === 1) return pts[0];
+
+  const clamped = Math.max(0, Math.min(1, progress));
+  const segLengths: number[] = [];
+  let total = 0;
+
+  for (let i = 0; i < pts.length - 1; i++) {
+    const dx = pts[i + 1].x - pts[i].x;
+    const dy = pts[i + 1].y - pts[i].y;
+    const len = Math.hypot(dx, dy);
+    segLengths.push(len);
+    total += len;
+  }
+
+  if (total === 0) return pts[pts.length - 1];
+  let target = clamped * total;
+
+  for (let i = 0; i < segLengths.length; i++) {
+    const len = segLengths[i];
+    if (target <= len || i === segLengths.length - 1) {
+      const ratio = len === 0 ? 1 : target / len;
+      return {
+        x: pts[i].x + (pts[i + 1].x - pts[i].x) * ratio,
+        y: pts[i].y + (pts[i + 1].y - pts[i].y) * ratio,
+      };
+    }
+    target -= len;
+  }
+
+  return pts[pts.length - 1];
 }

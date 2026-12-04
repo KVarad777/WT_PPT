@@ -9,12 +9,15 @@ import {
   type NodeId,
   type PlatformSlab,
 } from '../scenes/architectureGraph';
+import { PacketOverlay, type ActivePacket } from './PacketOverlay';
 
 interface IsometricBoardProps {
   selectedNodeId: NodeId | null;
   activeFromId: NodeId | null;
   activeToId: NodeId | null;
-  hoveredNode: ArchNode | null;
+  pulsingNodeId: NodeId | null;
+  packets: ActivePacket[];
+  reducedMotion: boolean;
   onHoverNode: (node: ArchNode | null) => void;
   onSelectNode: (node: ArchNode) => void;
 }
@@ -80,6 +83,9 @@ export function IsometricBoard({
   selectedNodeId,
   activeFromId,
   activeToId,
+  pulsingNodeId,
+  packets,
+  reducedMotion,
   onHoverNode,
   onSelectNode,
 }: IsometricBoardProps) {
@@ -152,6 +158,20 @@ export function IsometricBoard({
             >
               {/* Small isometric anchor pin */}
               <circle cx={0} cy={0} r={3} fill={isTarget ? '#F5C542' : '#323944'} />
+              {pulsingNodeId === node.id && (
+                <rect
+                  key={`pulse-${node.id}`}
+                  className="node-arrival-pulse"
+                  x={-node.w / 2 - 4}
+                  y={-node.h / 2 - 4}
+                  width={node.w + 8}
+                  height={node.h + 8}
+                  rx={4}
+                  fill="none"
+                  stroke="#F5C542"
+                  strokeWidth={1}
+                />
+              )}
               <rect
                 className="board-node-card"
                 x={-node.w / 2}
@@ -197,6 +217,9 @@ export function IsometricBoard({
           );
         })}
       </g>
+
+      {/* Travelling packets + fading trails */}
+      <PacketOverlay packets={packets} reducedMotion={reducedMotion} />
     </svg>
   );
 }

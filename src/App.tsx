@@ -53,7 +53,9 @@ export function App() {
               selectedNodeId={selectedNode?.id ?? null}
               activeFromId={null}
               activeToId={null}
-              hoveredNode={hoveredNode}
+              pulsingNodeId={null}
+              packets={[]}
+              reducedMotion={false}
               onHoverNode={setHoveredNode}
               onSelectNode={setSelectedNode}
             />
