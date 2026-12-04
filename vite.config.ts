@@ -14,7 +14,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks: {
-          motion: ['motion'],
+          motion: ['motion/react'],
           icons: ['lucide-react'],
         },
       },
