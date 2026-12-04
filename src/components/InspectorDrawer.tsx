@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, Code2, Database, FileJson, Terminal } from 'lucide-react';
+import { motion } from 'motion/react';
+import { X } from 'lucide-react';
 import { getNodeById } from '../scenes/architectureGraph';
 import { useSimulationStore, type InspectorTab } from '../engine/useSimulationStore';
 import type { DbSnapshot, SimEvent } from '../engine/types';
@@ -21,11 +22,11 @@ function highlightLine(line: string): ReactNode {
 }
 
 function getStatusColor(status?: number, kind?: SimEvent['status']): string {
-  if (kind === 'err' || (status !== undefined && status >= 400)) return 'var(--status-err)';
+  if (kind === 'err' || (status !== undefined && status >= 400)) return 'var(--coral)';
   if (kind === 'ok' || (status !== undefined && status >= 200 && status < 300)) {
-    return 'var(--status-ok)';
+    return 'var(--mint)';
   }
-  return 'var(--status-flight)';
+  return 'var(--accent)';
 }
 
 export function InspectorDrawer() {
@@ -35,33 +36,17 @@ export function InspectorDrawer() {
     inspectorTab,
     inspectorOpen,
     selectedNodeId,
+    activeTableFocus,
     setInspectorTab,
     setInspectorOpen,
     selectNode,
   } = useSimulationStore();
 
+  if (!inspectorOpen) return null;
+
   const currentEvent: SimEvent | undefined = events[currentStep];
   const selectedNode = selectedNodeId ? getNodeById(selectedNodeId) : null;
   const visibleLogs = events.slice(0, currentStep + 1);
-
-  if (!inspectorOpen) {
-    return (
-      <aside className="inspector inspector--collapsed" aria-label="Inspector collapsed">
-        <div className="inspector__top" style={{ justifyContent: 'center', padding: '10px 4px' }}>
-          <button
-            type="button"
-            className="hud-btn"
-            style={{ padding: '4px' }}
-            onClick={() => setInspectorOpen(true)}
-            aria-label="Expand inspector"
-            title="Expand inspector"
-          >
-            <ChevronLeft size={15} strokeWidth={1.5} />
-          </button>
-        </div>
-      </aside>
-    );
-  }
 
   const tabs: Array<{ id: InspectorTab; label: string }> = [
     { id: 'request', label: 'Request' },
@@ -74,50 +59,43 @@ export function InspectorDrawer() {
   const db: DbSnapshot | undefined = currentEvent?.dbSnapshot;
 
   return (
-    <aside className="inspector" aria-label="Request and database inspector">
-      <div className="inspector__top">
+    <motion.aside
+      className="inspector-sheet"
+      aria-label="Request and database inspector"
+      initial={{ opacity: 0, x: 24 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+    >
+      <div className="inspector-sheet__header">
         <div>
-          <span className="eyebrow">Inspector</span>
-          <div className="mono" style={{ fontSize: 11, color: 'var(--text)' }}>
+          <span className="eyebrow">
             {currentEvent
               ? `${currentEvent.slideRef} · Step ${currentStep + 1}/${events.length}`
-              : 'Idle'}
-          </div>
+              : 'Inspector'}
+          </span>
         </div>
         <button
           type="button"
-          className="hud-btn"
+          className="circle-btn"
+          style={{ width: 28, height: 28 }}
           onClick={() => setInspectorOpen(false)}
-          aria-label="Collapse inspector"
+          aria-label="Close inspector"
         >
-          <ChevronRight size={14} strokeWidth={1.5} />
+          <X size={13} strokeWidth={1.5} />
         </button>
       </div>
 
       {selectedNode && (
-        <div
-          style={{
-            padding: '10px 12px',
-            borderBottom: '1px solid var(--hairline)',
-            background: 'var(--raised)',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 8,
-            }}
-          >
+        <div style={{ paddingBottom: 6 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span className="mono" style={{ fontSize: 11, color: 'var(--accent)' }}>
-              NODE · {selectedNode.title} ({selectedNode.slides})
+              {selectedNode.title} · {selectedNode.slides}
             </span>
             <button
               type="button"
-              className="dock-tab"
+              className="pill-btn pill-btn--sm"
+              style={{ padding: '2px 8px', fontSize: 10 }}
               onClick={() => selectNode(null)}
-              aria-label="Clear selected node"
             >
               Clear
             </button>
@@ -128,133 +106,94 @@ export function InspectorDrawer() {
         </div>
       )}
 
-      <div className="inspector__tabs" role="tablist" aria-label="Inspector tabs">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={inspectorTab === tab.id}
-            className={`inspector__tab ${inspectorTab === tab.id ? 'inspector__tab--active' : ''}`}
-            onClick={() => setInspectorTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="inspector-sheet__tabs" role="tablist" aria-label="Inspector tabs">
+        {tabs.map((tab) => {
+          const active = inspectorTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              className={`inspector-tab-link ${active ? 'inspector-tab-link--active' : ''}`}
+              onClick={() => setInspectorTab(tab.id)}
+            >
+              {tab.label}
+              {active && (
+                <motion.span
+                  layoutId="inspector-tab-underline"
+                  className="inspector-tab-underline"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                />
+              )}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="inspector__body">
+      <div className="inspector-sheet__body">
         {currentEvent && (
-          <div
-            style={{
-              padding: '8px 10px',
-              border: '1px solid var(--hairline)',
-              borderRadius: 'var(--radius-sm)',
-              background: 'var(--bg)',
-            }}
-          >
+          <div>
             <div className="mono" style={{ fontSize: 11, color: 'var(--accent)' }}>
               {currentEvent.label}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--text)', marginTop: 2 }}>
+            <div style={{ fontSize: 12, color: 'var(--bone)', marginTop: 2 }}>
               {currentEvent.payload}
             </div>
           </div>
         )}
 
-        {inspectorTab === 'request' && (
-          <div>
-            <div
-              className="eyebrow"
-              style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}
-            >
-              <FileJson size={13} strokeWidth={1.5} color="var(--accent)" />
-              <span>HTTP Request</span>
-            </div>
-            {currentEvent?.requestSnapshot ? (
-              <pre className="code-block">
-                {`${currentEvent.requestSnapshot.method} ${currentEvent.requestSnapshot.path}\n\nHeaders:\n${JSON.stringify(
-                  currentEvent.requestSnapshot.headers,
-                  null,
-                  2,
-                )}${
-                  currentEvent.requestSnapshot.body
-                    ? `\n\nBody:\n${JSON.stringify(currentEvent.requestSnapshot.body, null, 2)}`
-                    : ''
-                }`}
-              </pre>
-            ) : (
-              <p style={{ color: 'var(--muted)' }}>No HTTP request snapshot at this step.</p>
-            )}
-          </div>
-        )}
+        {inspectorTab === 'request' &&
+          (currentEvent?.requestSnapshot ? (
+            <pre className="code-open">
+              {`${currentEvent.requestSnapshot.method} ${currentEvent.requestSnapshot.path}\n\nHeaders:\n${JSON.stringify(
+                currentEvent.requestSnapshot.headers,
+                null,
+                2,
+              )}${
+                currentEvent.requestSnapshot.body
+                  ? `\n\nBody:\n${JSON.stringify(currentEvent.requestSnapshot.body, null, 2)}`
+                  : ''
+              }`}
+            </pre>
+          ) : (
+            <p style={{ color: 'var(--muted)' }}>No HTTP request snapshot at this step.</p>
+          ))}
 
-        {inspectorTab === 'response' && (
-          <div>
-            <div className="eyebrow" style={{ marginBottom: 8 }}>
-              HTTP Response
-            </div>
-            {currentEvent?.responseSnapshot ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <div
-                  className="mono"
+        {inspectorTab === 'response' &&
+          (currentEvent?.responseSnapshot ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="mono" style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span
                   style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    padding: '6px 10px',
-                    border: '1px solid var(--hairline)',
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'var(--bg)',
+                    color: getStatusColor(
+                      currentEvent.responseSnapshot.status,
+                      currentEvent.status,
+                    ),
                   }}
                 >
-                  <span
-                    style={{
-                      color: getStatusColor(
-                        currentEvent.responseSnapshot.status,
-                        currentEvent.status,
-                      ),
-                    }}
-                  >
-                    STATUS {currentEvent.responseSnapshot.status}
-                  </span>
-                  <span style={{ color: 'var(--muted)' }}>
-                    {currentEvent.responseSnapshot.latencyMs}ms
-                  </span>
-                </div>
-                <pre className="code-block">
-                  {JSON.stringify(currentEvent.responseSnapshot.body, null, 2)}
-                </pre>
+                  STATUS {currentEvent.responseSnapshot.status}
+                </span>
+                <span style={{ color: 'var(--muted)' }}>
+                  {currentEvent.responseSnapshot.latencyMs}ms
+                </span>
               </div>
-            ) : (
-              <p style={{ color: 'var(--muted)' }}>
-                Response pending — request is currently in flight.
-              </p>
-            )}
-          </div>
-        )}
+              <pre className="code-open">
+                {JSON.stringify(currentEvent.responseSnapshot.body, null, 2)}
+              </pre>
+            </div>
+          ) : (
+            <p style={{ color: 'var(--muted)' }}>
+              Response pending — request is currently in flight.
+            </p>
+          ))}
 
         {inspectorTab === 'code' && (
           <div>
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 8,
-                gap: 8,
-              }}
-            >
-              <span className="eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Code2 size={13} strokeWidth={1.5} color="var(--accent)" />
-                <span>
-                  {selectedNode ? selectedNode.title : (currentEvent?.codeRef.title ?? 'Code')}
-                </span>
-              </span>
-            </div>
             <p className="mono" style={{ margin: '0 0 8px', fontSize: 10, color: 'var(--accent)' }}>
               Illustrative, not Practo&apos;s actual source code
             </p>
-            <pre className="code-block">
+            <pre className="code-open">
               {(selectedNode ? selectedNode.codeSnippet : (currentEvent?.codeRef.snippet ?? ''))
                 .split('\n')
                 .map((line, i) => {
@@ -277,14 +216,17 @@ export function InspectorDrawer() {
         )}
 
         {inspectorTab === 'data' && db && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <div className="eyebrow" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Database size={13} strokeWidth={1.5} color="var(--accent)" />
-              <span>Live Relational Tables</span>
-            </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {activeTableFocus && (
+              <div className="mono" style={{ fontSize: 11, color: 'var(--accent)' }}>
+                Focused Entity: {activeTableFocus}
+              </div>
+            )}
 
-            <div className="data-table-wrap">
-              <div className="data-table-title">Availability(slot)</div>
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 4, color: 'var(--accent)' }}>
+                Availability(slot)
+              </div>
               <table className="data-table">
                 <thead>
                   <tr>
@@ -309,7 +251,7 @@ export function InspectorDrawer() {
                         <td>{row.slotTime}</td>
                         <td
                           style={{
-                            color: row.status === 'booked' ? 'var(--accent)' : 'var(--status-ok)',
+                            color: row.status === 'booked' ? 'var(--accent)' : 'var(--mint)',
                           }}
                         >
                           {row.status}
@@ -321,8 +263,10 @@ export function InspectorDrawer() {
               </table>
             </div>
 
-            <div className="data-table-wrap">
-              <div className="data-table-title">Appointment</div>
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 4, color: 'var(--accent)' }}>
+                Appointment
+              </div>
               <table className="data-table">
                 <thead>
                   <tr>
@@ -345,7 +289,7 @@ export function InspectorDrawer() {
                         <td>{row.id}</td>
                         <td>#{row.patientId}</td>
                         <td>#{row.slotId}</td>
-                        <td style={{ color: 'var(--status-ok)' }}>{row.status}</td>
+                        <td style={{ color: 'var(--mint)' }}>{row.status}</td>
                       </tr>
                     );
                   })}
@@ -353,8 +297,10 @@ export function InspectorDrawer() {
               </table>
             </div>
 
-            <div className="data-table-wrap">
-              <div className="data-table-title">Payment</div>
+            <div>
+              <div className="eyebrow" style={{ marginBottom: 4, color: 'var(--accent)' }}>
+                Payment
+              </div>
               <table className="data-table">
                 <thead>
                   <tr>
@@ -388,27 +334,33 @@ export function InspectorDrawer() {
         )}
 
         {inspectorTab === 'log' && (
-          <div>
-            <div
-              className="eyebrow"
-              style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}
-            >
-              <Terminal size={13} strokeWidth={1.5} color="var(--accent)" />
-              <span>Event Stream Log</span>
-            </div>
-            <div className="log-list" aria-live="polite" aria-relevant="additions">
-              {visibleLogs.map((ev) => (
-                <div
-                  key={ev.id}
-                  className={`log-entry log-entry--${ev.status === 'aborted' ? 'err' : ev.status}`}
-                >
-                  {ev.logLine}
-                </div>
-              ))}
-            </div>
+          <div
+            style={{ display: 'flex', flexDirection: 'column', gap: 6 }}
+            aria-live="polite"
+            aria-relevant="additions"
+          >
+            {visibleLogs.map((ev) => (
+              <div
+                key={ev.id}
+                className="mono"
+                style={{
+                  fontSize: 11,
+                  paddingLeft: 8,
+                  borderLeft: `2px solid ${
+                    ev.status === 'err' || ev.status === 'aborted'
+                      ? 'var(--coral)'
+                      : ev.status === 'ok'
+                        ? 'var(--mint)'
+                        : 'var(--accent)'
+                  }`,
+                }}
+              >
+                {ev.logLine}
+              </div>
+            ))}
           </div>
         )}
       </div>
-    </aside>
+    </motion.aside>
   );
 }

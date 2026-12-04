@@ -1,11 +1,17 @@
 import { useState } from 'react';
-import { Pause, Play, RotateCcw, SkipBack, SkipForward } from 'lucide-react';
-import { SCENARIO_LIST } from '../scenarios';
 import {
-  useSimulationStore,
-  type InspectorTab,
-  type PlaybackSpeed,
-} from '../engine/useSimulationStore';
+  Crosshair,
+  Orbit,
+  PanelRight,
+  Pause,
+  Play,
+  RotateCcw,
+  SkipBack,
+  SkipForward,
+  SlidersHorizontal,
+} from 'lucide-react';
+import { SCENARIO_LIST } from '../scenarios';
+import { useSimulationStore, type PlaybackSpeed } from '../engine/useSimulationStore';
 import type { FaultConfig, ScenarioId } from '../engine/types';
 
 const FAULT_OPTIONS: Array<{ key: keyof FaultConfig; label: string }> = [
@@ -27,188 +33,170 @@ export function ControlDock() {
     currentStep,
     isPlaying,
     speed,
-    inspectorTab,
+    followPacket,
+    freeExplore,
+    inspectorOpen,
     selectScenario,
     toggleFault,
     togglePlay,
     stepForward,
     stepBackward,
-    seekStep,
     restart,
     setSpeed,
-    setInspectorTab,
+    setFollowPacket,
+    setFreeExplore,
+    setActiveDistrict,
+    setInspectorOpen,
   } = useSimulationStore();
 
   const [showFaults, setShowFaults] = useState(false);
-
-  const dockTabs: Array<{ id: 'scenario' | InspectorTab; label: string }> = [
-    { id: 'scenario', label: 'Scenario' },
-    { id: 'request', label: 'Info' },
-    { id: 'code', label: 'Code' },
-    { id: 'data', label: 'Data' },
-    { id: 'log', label: 'Log' },
-  ];
-
   const speeds: PlaybackSpeed[] = [0.5, 1, 2];
+  const progressPct =
+    events.length > 1 ? Math.round((currentStep / (events.length - 1)) * 100) : 100;
 
   return (
-    <div className="dock-wrap" role="region" aria-label="Simulation controls">
-      <div className="dock-row">
-        <div className="dock-group">
-          <label htmlFor="scenario-select" className="sr-only">
-            Select scenario
-          </label>
-          <select
-            id="scenario-select"
-            className="dock-select"
-            value={scenarioId}
-            onChange={(e) => selectScenario(e.target.value as ScenarioId, true)}
-          >
-            {SCENARIO_LIST.map((sc) => (
-              <option key={sc.id} value={sc.id}>
-                {sc.code}: {sc.title} ({sc.slides})
-              </option>
-            ))}
-          </select>
-
-          {dockTabs.map((t) => {
-            const isActive =
-              t.id === 'scenario' ? showFaults : inspectorTab === t.id && !showFaults;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                className={`dock-tab ${isActive ? 'dock-tab--active' : ''}`}
-                onClick={() => {
-                  if (t.id === 'scenario') {
-                    setShowFaults((v) => !v);
-                  } else {
-                    setInspectorTab(t.id);
-                  }
-                }}
-              >
-                {t.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="dock-group">
-          <button
-            type="button"
-            className="hud-btn"
-            onClick={stepBackward}
-            disabled={currentStep <= 0}
-            aria-label="Step backward"
-            title="Step backward (Left Arrow)"
-          >
-            <SkipBack size={13} strokeWidth={1.5} />
-          </button>
-
-          <button
-            type="button"
-            className="hud-btn hud-btn--active"
-            onClick={togglePlay}
-            aria-label={isPlaying ? 'Pause simulation' : 'Play simulation'}
-            title="Play / Pause (Space)"
-          >
-            {isPlaying ? (
-              <Pause size={13} strokeWidth={1.5} />
-            ) : (
-              <Play size={13} strokeWidth={1.5} />
-            )}
-            <span>{isPlaying ? 'Pause' : 'Play'}</span>
-          </button>
-
-          <button
-            type="button"
-            className="hud-btn"
-            onClick={stepForward}
-            disabled={currentStep >= events.length - 1}
-            aria-label="Step forward"
-            title="Step forward (Right Arrow)"
-          >
-            <SkipForward size={13} strokeWidth={1.5} />
-          </button>
-
-          <button
-            type="button"
-            className="hud-btn"
-            onClick={() => restart(true)}
-            aria-label="Restart scenario"
-            title="Restart"
-          >
-            <RotateCcw size={13} strokeWidth={1.5} />
-          </button>
-
-          <div className="dock-group" role="group" aria-label="Playback speed">
-            {speeds.map((s) => (
-              <button
-                key={s}
-                type="button"
-                className={`dock-tab ${speed === s ? 'dock-tab--active' : ''}`}
-                onClick={() => setSpeed(s)}
-              >
-                {s}x
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <div className="dock-scrubber">
-        <span className="mono" style={{ fontSize: 11, color: 'var(--muted)', minWidth: 52 }}>
-          {events.length > 0 ? `${currentStep + 1} / ${events.length}` : '0 / 0'}
-        </span>
-        <input
-          type="range"
-          className="dock-range"
-          min={0}
-          max={Math.max(0, events.length - 1)}
-          value={currentStep}
-          onChange={(e) => seekStep(Number(e.target.value))}
-          aria-label="Timeline step scrubber"
-        />
-        <div className="dock-markers" aria-hidden="true">
-          {events.map((ev, idx) => {
-            const cls =
-              idx === currentStep
-                ? 'dock-marker dock-marker--active'
-                : ev.status === 'err' || ev.status === 'aborted'
-                  ? 'dock-marker dock-marker--err'
-                  : idx < currentStep
-                    ? 'dock-marker dock-marker--done'
-                    : 'dock-marker';
-            return (
-              <button
-                key={ev.id}
-                type="button"
-                className={cls}
-                onClick={() => seekStep(idx)}
-                tabIndex={-1}
-                title={ev.label}
-              />
-            );
-          })}
-        </div>
-      </div>
-
+    <div className="dock-pill-bar" role="region" aria-label="Simulation controls">
       {showFaults && (
-        <div className="fault-strip" role="group" aria-label="Fault injection toggles">
+        <div className="dock-fault-strip" role="group" aria-label="Fault injection toggles">
           {FAULT_OPTIONS.map((opt) => (
             <button
               key={opt.key}
               type="button"
-              className={`fault-chip ${faults[opt.key] ? 'fault-chip--active' : ''}`}
+              className={`pill-btn pill-btn--sm ${faults[opt.key] ? 'pill-btn--active' : ''}`}
               aria-pressed={faults[opt.key]}
               onClick={() => toggleFault(opt.key)}
             >
-              {faults[opt.key] ? '[ON] ' : ''}
               {opt.label}
             </button>
           ))}
         </div>
       )}
+
+      <div className="dock-progress-track" aria-hidden="true">
+        <div className="dock-progress-fill" style={{ width: `${progressPct}%` }} />
+      </div>
+
+      <div className="dock-cluster">
+        <label htmlFor="scenario-select" className="sr-only">
+          Select scenario
+        </label>
+        <select
+          id="scenario-select"
+          className="dock-select-pill"
+          value={scenarioId}
+          onChange={(e) => selectScenario(e.target.value as ScenarioId, true)}
+        >
+          {SCENARIO_LIST.map((sc) => (
+            <option key={sc.id} value={sc.id}>
+              {sc.code}: {sc.title}
+            </option>
+          ))}
+        </select>
+
+        <button
+          type="button"
+          className="circle-btn"
+          onClick={stepBackward}
+          disabled={currentStep <= 0}
+          aria-label="Step backward"
+          title="Step backward (Left Arrow)"
+        >
+          <SkipBack size={14} strokeWidth={1.5} />
+        </button>
+
+        <button
+          type="button"
+          className="circle-btn circle-btn--primary"
+          onClick={togglePlay}
+          aria-label={isPlaying ? 'Pause simulation' : 'Play simulation'}
+          title="Play / Pause (Space)"
+        >
+          {isPlaying ? (
+            <Pause size={14} strokeWidth={1.75} />
+          ) : (
+            <Play size={14} strokeWidth={1.75} />
+          )}
+        </button>
+
+        <button
+          type="button"
+          className="circle-btn"
+          onClick={stepForward}
+          disabled={currentStep >= events.length - 1}
+          aria-label="Step forward"
+          title="Step forward (Right Arrow)"
+        >
+          <SkipForward size={14} strokeWidth={1.5} />
+        </button>
+
+        <button
+          type="button"
+          className="circle-btn"
+          onClick={() => restart(true)}
+          aria-label="Restart scenario"
+          title="Restart"
+        >
+          <RotateCcw size={13} strokeWidth={1.5} />
+        </button>
+
+        {speeds.map((s) => (
+          <button
+            key={s}
+            type="button"
+            className={`pill-btn pill-btn--sm ${speed === s ? 'pill-btn--active' : ''}`}
+            onClick={() => setSpeed(s)}
+          >
+            {s}x
+          </button>
+        ))}
+
+        <button
+          type="button"
+          className={`pill-btn pill-btn--sm ${showFaults ? 'pill-btn--active' : ''}`}
+          onClick={() => setShowFaults((v) => !v)}
+          aria-expanded={showFaults}
+        >
+          <SlidersHorizontal size={12} strokeWidth={1.5} />
+          <span>Faults</span>
+        </button>
+
+        <button
+          type="button"
+          className={`pill-btn pill-btn--sm ${followPacket ? 'pill-btn--active' : ''}`}
+          aria-pressed={followPacket}
+          onClick={() => setFollowPacket(!followPacket)}
+          title="Follow active request packet"
+        >
+          <Crosshair size={12} strokeWidth={1.5} />
+          <span>Follow</span>
+        </button>
+
+        <button
+          type="button"
+          className={`pill-btn pill-btn--sm ${freeExplore ? 'pill-btn--active' : ''}`}
+          aria-pressed={freeExplore}
+          onClick={() => {
+            const next = !freeExplore;
+            setFreeExplore(next);
+            if (!next) setActiveDistrict('overview');
+          }}
+          title="Toggle free 3D orbit"
+        >
+          <Orbit size={12} strokeWidth={1.5} />
+          <span>Orbit</span>
+        </button>
+
+        <button
+          type="button"
+          className={`pill-btn pill-btn--sm ${inspectorOpen ? 'pill-btn--active' : ''}`}
+          aria-pressed={inspectorOpen}
+          onClick={() => setInspectorOpen(!inspectorOpen)}
+          title="Toggle inspector sheet"
+        >
+          <PanelRight size={12} strokeWidth={1.5} />
+          <span>Inspect</span>
+        </button>
+      </div>
     </div>
   );
 }
