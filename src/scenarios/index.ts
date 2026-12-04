@@ -2,6 +2,12 @@ import type { ScenarioDefinition } from '../engine/eventStream';
 import type { FaultConfig, ScenarioId, SimEvent } from '../engine/types';
 import { InMemoryDatabase } from '../engine/database';
 import { buildS1SearchEvents, buildS2SlotAbortEvents } from './searchAndAbort';
+import {
+  buildS3BookingEvents,
+  buildS4DoubleBookingEvents,
+  buildS5PaymentEvents,
+  buildS6FailureTourEvents,
+} from './bookingScenarios';
 
 export const SCENARIOS: Record<ScenarioId, ScenarioDefinition> = {
   S1: {
@@ -26,7 +32,7 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDefinition> = {
     title: 'Book a slot',
     slides: 'Slides 3, 7, 9, 10',
     summary: 'POST /api/appointments runs middleware chain, transaction, and confirmation.',
-    buildEvents: () => [],
+    buildEvents: buildS3BookingEvents,
   },
   S4: {
     id: 'S4',
@@ -34,7 +40,7 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDefinition> = {
     title: 'Double booking',
     slides: 'Slide 8',
     summary: 'Two patients race on slot #42; one commits 201 and the second rolls back with 409.',
-    buildEvents: () => [],
+    buildEvents: buildS4DoubleBookingEvents,
   },
   S5: {
     id: 'S5',
@@ -42,7 +48,7 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDefinition> = {
     title: 'Payment path',
     slides: 'Slide 10',
     summary: 'Optional Payment module -> Payment gateway capture with rollback on failure.',
-    buildEvents: () => [],
+    buildEvents: buildS5PaymentEvents,
   },
   S6: {
     id: 'S6',
@@ -50,7 +56,7 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDefinition> = {
     title: 'Failure tour',
     slides: 'Slides 7, 12',
     summary: '400, 401, 409, and 500 responses mapped to middleware and React UI states.',
-    buildEvents: () => [],
+    buildEvents: buildS6FailureTourEvents,
   },
 };
 
