@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { EntityWrapper } from './EntityWrapper';
 import { NODE_WORLD_POS } from './worldLayout';
 import { clayBone, clayCharcoal, clayCoral, clayMint, clayMuted } from './sharedMaterials';
-import { useSimulationStore } from '../../engine/useSimulationStore';
+import { useSimulationStore } from '../engine/useSimulationStore';
 
 const CONVEYOR_GATES = ['jsonParser', 'requireLogin', 'validate', 'handler'] as const;
 

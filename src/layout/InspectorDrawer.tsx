@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { X } from 'lucide-react';
-import { getNodeById } from '../scenes/architectureGraph';
+import { getNodeById } from '../scene/architectureGraph';
 import { useSimulationStore, type InspectorTab } from '../engine/useSimulationStore';
 import type { DbSnapshot, SimEvent } from '../engine/types';
 

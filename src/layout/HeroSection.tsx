@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowDownRight, Play } from 'lucide-react';
-import { HonestyBadge } from './LayoutShell';
+import { useSimulationStore } from '../engine/useSimulationStore';
 
 interface HeroSectionProps {
   requestCount: number;
@@ -22,6 +22,7 @@ export function HeroSection({
   onExploreArchitecture,
 }: HeroSectionProps) {
   const [clockText, setClockText] = useState(() => formatClock(new Date()));
+  const setMode = useSimulationStore((s) => s.setMode);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -33,11 +34,11 @@ export function HeroSection({
   return (
     <section
       id="hero"
-      className="story-band story-band--left hero-band"
+      className="story-band hero-band"
       data-district="overview"
       aria-labelledby="hero-title"
     >
-      <div className="story-copy interactive">
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <span className="eyebrow">Web Technologies · Slides 01 – 12</span>
 
         <h1 id="hero-title" className="hero__headline">
@@ -57,14 +58,18 @@ export function HeroSection({
             <span>Explore the architecture</span>
             <ArrowDownRight size={14} strokeWidth={1.5} aria-hidden="true" />
           </button>
-        </div>
 
-        <div className="hero__mobile-honesty">
-          <HonestyBadge />
+          <button
+            type="button"
+            className="pill-btn pill-btn--sm"
+            onClick={() => setMode('try', 'search')}
+          >
+            Try it yourself
+          </button>
         </div>
       </div>
 
-      <div className="hero__telemetry-line interactive" aria-label="Live simulation telemetry">
+      <div className="hero__telemetry-line" aria-label="Live simulation telemetry">
         <span>
           CLOCK <strong>{clockText}</strong>
         </span>

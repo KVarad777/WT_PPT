@@ -1,7 +1,7 @@
 import { Html } from '@react-three/drei';
-import { ARCH_NODES, type NodeId } from '../architectureGraph';
+import { ARCH_NODES, type NodeId } from './architectureGraph';
 import { NODE_WORLD_POS } from './worldLayout';
-import { useSimulationStore } from '../../engine/useSimulationStore';
+import { useSimulationStore } from '../engine/useSimulationStore';
 
 export function AnnotationsOverlay() {
   const hoveredNodeId = useSimulationStore((s) => s.hoveredNodeId);
@@ -10,8 +10,6 @@ export function AnnotationsOverlay() {
   const selectNode = useSimulationStore((s) => s.selectNode);
   const activeEvent = events[currentStep];
 
-  // Show at most 2 node labels (current node + next node), plus hovered if different
-  // (The 3rd label during playback is the Packet payload tag in PacketTubesAndActors)
   const visibleNodeIds: NodeId[] = [];
   if (activeEvent) {
     visibleNodeIds.push(activeEvent.from);
@@ -20,14 +18,12 @@ export function AnnotationsOverlay() {
     }
   }
   if (hoveredNodeId && !visibleNodeIds.includes(hoveredNodeId)) {
-    // Keep total <= 3 labels including packet payload when hovering
     if (visibleNodeIds.length >= 2) {
       visibleNodeIds.shift();
     }
     visibleNodeIds.push(hoveredNodeId);
   }
 
-  // Simple collision push-apart if two visible nodes are close in X/Z
   const fromPos = activeEvent ? NODE_WORLD_POS[activeEvent.from] : null;
   const toPos = activeEvent ? NODE_WORLD_POS[activeEvent.to] : null;
   const isClosePair =
@@ -41,11 +37,13 @@ export function AnnotationsOverlay() {
         const pos = NODE_WORLD_POS[nodeId];
         const isTarget = activeEvent?.to === nodeId;
         const yLift = isClosePair && isTarget ? 2.1 : 1.45;
+        // Clamp X slightly inward so labels never poke outside the scene canvas rect
+        const clampedX = Math.max(-9.2, Math.min(9.5, pos[0]));
 
         return (
           <Html
             key={nodeId}
-            position={[pos[0], pos[1] + yLift, pos[2]]}
+            position={[clampedX, pos[1] + yLift, pos[2]]}
             center
             zIndexRange={[10, 15]}
             style={{ pointerEvents: 'auto' }}
@@ -56,6 +54,9 @@ export function AnnotationsOverlay() {
               className="scene-annotation-btn"
               style={{
                 color: isTarget ? '#F5C542' : '#EDE7DB',
+                maxWidth: '210px',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
               }}
             >
               <span>

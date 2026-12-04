@@ -1,5 +1,5 @@
-import type { NodeId, PlatformId } from '../architectureGraph';
-import type { CameraFocusTarget } from '../../engine/useSimulationStore';
+import type { NodeId, PlatformId } from './architectureGraph';
+import type { CameraFocusTarget } from '../engine/useSimulationStore';
 
 export type Vec3 = [number, number, number];
 

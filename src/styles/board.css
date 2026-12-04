@@ -1,27 +1,17 @@
-/* Pill Control Dock (z:50), Left Rail (z:30), Open-Sheet Inspector (z:40) & 2D Fallback */
+/* Scene Controls, Left Icon Rail (inside scene), Inspector Column (340px), 2D Fallback & Try-It App */
 .dock-pill-bar {
-  position: fixed;
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  z-index: 50;
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 8px;
-  max-width: calc(100vw - 24px);
-  pointer-events: none;
+  justify-content: center;
+  width: 100%;
 }
 
 .dock-cluster {
-  pointer-events: auto;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(10, 10, 10, 0.88);
   overflow-x: auto;
   max-width: 100%;
 }
@@ -33,7 +23,7 @@
 }
 
 .dock-select-pill {
-  background: transparent;
+  background: var(--charcoal);
   border: 1px solid var(--hairline-strong);
   border-radius: 999px;
   padding: 5px 12px;
@@ -48,21 +38,28 @@
   color: var(--bone);
 }
 
-.dock-fault-strip {
-  pointer-events: auto;
+.dock-fault-popover {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(10, 10, 10, 0.9);
+  padding: 8px 12px;
+  border-radius: 16px;
+  background: rgba(10, 10, 10, 0.94);
+  border: 1px solid var(--hairline-strong);
+  width: max-content;
+  max-width: min(640px, 92%);
+  z-index: 55;
 }
 
-/* Left Vertical Icon Rail (z-index: 30) */
+/* Left Icon Rail INSIDE scene region's left edge */
 .left-icon-rail {
-  position: fixed;
-  left: 14px;
+  position: absolute;
+  left: 12px;
   top: 50%;
   transform: translateY(-50%);
   z-index: 30;
@@ -71,27 +68,24 @@
   gap: 8px;
   padding: 6px;
   border-radius: 999px;
-  background: rgba(10, 10, 10, 0.78);
-  pointer-events: auto;
+  background: rgba(10, 10, 10, 0.85);
+  border: 1px solid var(--hairline);
 }
 
-/* Open Vertical Sheet Inspector (z-index: 40, fixed 340px width, 100vh minus header) */
+/* Inspector Column (340px dedicated column — shrinks scene width instead of covering it) */
 .inspector-sheet {
-  position: fixed;
-  top: calc(var(--header-height) + 8px);
-  right: 12px;
-  height: calc(100vh - var(--header-height) - 96px);
+  position: sticky;
+  top: var(--header-height);
+  height: calc(100vh - var(--header-height));
   width: 340px;
-  max-width: calc(100vw - 24px);
   z-index: 40;
-  padding: 16px 18px;
-  border-radius: 14px;
-  background: rgba(10, 10, 10, 0.86);
+  padding: 16px;
+  border-left: 1px solid var(--hairline);
+  background: var(--ink);
   display: flex;
   flex-direction: column;
   gap: 12px;
   overflow: hidden;
-  pointer-events: auto;
 }
 
 .inspector-sheet__header {
@@ -103,8 +97,9 @@
 
 .inspector-sheet__tabs {
   display: flex;
-  gap: 14px;
+  gap: 12px;
   padding-bottom: 6px;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .inspector-tab-link {
@@ -127,7 +122,7 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
+  bottom: -7px;
   height: 2px;
   background: var(--accent);
 }
@@ -147,7 +142,7 @@
   margin: 0;
   padding: 8px 10px;
   border-left: 2px solid var(--hairline-strong);
-  background: rgba(22, 19, 15, 0.72);
+  background: var(--charcoal);
   font-family: var(--font-mono);
   font-size: 11px;
   line-height: 1.55;
@@ -199,30 +194,20 @@
   animation: flashRowYellow 600ms ease-out;
 }
 
-/* System Overview & 2D Fallback */
-.system-overview-band {
-  min-height: 76vh;
-  max-width: var(--container-max);
-  margin: 0 auto;
-  padding: 104px var(--space-4) 128px 68px;
+/* 2D SVG Fallback inside scene host */
+.fallback-2d-wrap {
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  padding: 12px 12px 12px 60px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
-  gap: var(--space-3);
-}
-
-.fallback-2d-wrap {
-  pointer-events: auto;
-  width: 100%;
-  max-width: 1100px;
-  margin: 12px auto;
-  padding: 12px;
-  background: var(--charcoal-soft);
-  border-radius: 12px;
+  justify-content: center;
 }
 
 .board-svg {
   width: 100%;
+  max-height: 100%;
   height: auto;
   display: block;
 }
@@ -237,9 +222,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-radius: 999px;
-  background: var(--scrim);
+  background: var(--charcoal);
   border: 1px solid var(--hairline);
   text-align: left;
 }
@@ -248,17 +233,182 @@
   border-color: var(--accent);
 }
 
-@media (max-width: 900px) {
-  .left-icon-rail {
-    top: auto;
-    bottom: 84px;
-    left: 10px;
-    transform: none;
-    flex-direction: row;
-  }
+/* TRY-IT MOCK BOOKING APP (Neutral bone surface, clean cardless UI) */
+.try-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
 
-  .system-overview-band {
-    padding: 84px var(--space-3) 128px;
+.try-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.try-device-frame {
+  border: 1px solid var(--hairline-strong);
+  border-radius: 20px;
+  background: var(--bone);
+  color: var(--ink);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.try-device-frame--patient-b {
+  padding: 14px;
+  border-style: dashed;
+}
+
+.try-device-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(10, 10, 10, 0.14);
+}
+
+.try-nav-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.try-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(10, 10, 10, 0.22);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.try-pill--active {
+  background: var(--ink);
+  color: var(--bone);
+  border-color: var(--ink);
+}
+
+.try-pill--accent {
+  background: var(--accent);
+  color: var(--ink);
+  border-color: var(--ink);
+  font-weight: 500;
+}
+
+.try-input,
+.try-select {
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(10, 10, 10, 0.25);
+  background: #f7f4ec;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+.try-row-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.try-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px solid rgba(10, 10, 10, 0.12);
+}
+
+.try-row:last-child {
+  border-bottom: none;
+}
+
+.try-slot-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.try-slot-chip {
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(10, 10, 10, 0.28);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.try-slot-chip--selected {
+  background: var(--ink);
+  color: var(--accent);
+  border-color: var(--ink);
+}
+
+.try-slot-chip:disabled {
+  opacity: 0.35;
+  text-decoration: line-through;
+  cursor: not-allowed;
+}
+
+.try-network-strip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+
+.try-net-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: var(--charcoal);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--bone);
+  text-align: left;
+}
+
+.try-net-row:hover {
+  border-color: var(--accent);
+}
+
+.presenter-caption {
+  padding: 10px 14px;
+  border-left: 2px solid var(--accent);
+  background: var(--charcoal);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--bone);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 1199px) {
+  .inspector-sheet {
+    position: fixed;
+    top: var(--header-height);
+    right: 0;
+    height: calc(100vh - var(--header-height));
+    z-index: 65;
   }
 }
 
@@ -269,6 +419,10 @@
 
   .mobile-flow {
     display: flex;
+  }
+
+  .fallback-2d-wrap {
+    padding: 8px 8px 8px 52px;
   }
 }
 

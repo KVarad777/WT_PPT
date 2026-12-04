@@ -2,10 +2,10 @@ import { useMemo, useRef, type ComponentRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html, Line } from '@react-three/drei';
 import * as THREE from 'three';
-import { ARCH_EDGES, getNodeById, type NodeId } from '../architectureGraph';
+import { ARCH_EDGES, getNodeById, type NodeId } from './architectureGraph';
 import { NODE_WORLD_POS } from './worldLayout';
 import { clayBone, clayCoral, clayMint, clayYellow } from './sharedMaterials';
-import { useSimulationStore } from '../../engine/useSimulationStore';
+import { useSimulationStore } from '../engine/useSimulationStore';
 
 function buildCurveBetween(fromId: NodeId, toId: NodeId): THREE.CatmullRomCurve3 {
   const a = new THREE.Vector3(...NODE_WORLD_POS[fromId]);

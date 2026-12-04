@@ -73,7 +73,7 @@ export function FooterSection() {
   return (
     <footer
       id="references"
-      className="footer-band interactive"
+      className="footer-band"
       data-district="overview"
       aria-labelledby="references-heading"
     >

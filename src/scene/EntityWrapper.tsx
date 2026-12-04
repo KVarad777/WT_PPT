@@ -2,8 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Select } from '@react-three/postprocessing';
 import * as THREE from 'three';
-import type { NodeId, PlatformId } from '../architectureGraph';
-import { useSimulationStore } from '../../engine/useSimulationStore';
+import type { NodeId, PlatformId } from './architectureGraph';
+import { useSimulationStore } from '../engine/useSimulationStore';
 
 interface EntityWrapperProps {
   nodeId: NodeId;

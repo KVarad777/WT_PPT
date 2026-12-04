@@ -8,7 +8,7 @@ import {
   type ArchNode,
   type NodeId,
   type PlatformSlab,
-} from '../scenes/architectureGraph';
+} from './architectureGraph';
 import { PacketOverlay, type ActivePacket } from './PacketOverlay';
 
 interface IsometricBoardProps {

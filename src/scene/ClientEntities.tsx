@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { EntityWrapper } from './EntityWrapper';
 import { NODE_WORLD_POS } from './worldLayout';
 import { clayBone, clayCharcoal, clayCoral, clayMint } from './sharedMaterials';
-import { useSimulationStore } from '../../engine/useSimulationStore';
+import { useSimulationStore } from '../engine/useSimulationStore';
 
 function PatientFigure({
   position,

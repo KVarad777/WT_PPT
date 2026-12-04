@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Info, ShieldAlert } from 'lucide-react';
 import { CustomCursor } from './CustomCursor';
+import { useSimulationStore } from '../engine/useSimulationStore';
 
 interface LayoutShellProps {
   children: ReactNode;
@@ -54,6 +55,9 @@ export function HonestyBadge({ inHeader = false }: { inHeader?: boolean }) {
 }
 
 export function LayoutShell({ children }: LayoutShellProps) {
+  const mode = useSimulationStore((s) => s.mode);
+  const setMode = useSimulationStore((s) => s.setMode);
+
   return (
     <div className="app-shell">
       <a href="#main-content" className="skip-link">
@@ -73,30 +77,48 @@ export function LayoutShell({ children }: LayoutShellProps) {
             <span>REQUEST JOURNEY</span>
           </a>
 
-          <nav className="top-nav__center" aria-label="Primary sections">
-            <ul className="top-nav__links">
-              <li>
-                <a href="#domain" className="top-nav__link">
-                  Domain
-                </a>
-              </li>
-              <li>
-                <a href="#system" className="top-nav__link">
-                  Diorama
-                </a>
-              </li>
-              <li>
-                <a href="#deep-dives" className="top-nav__link">
-                  Slides 4–12
-                </a>
-              </li>
-              <li>
-                <a href="#references" className="top-nav__link">
-                  Refs
-                </a>
-              </li>
-            </ul>
-          </nav>
+          <div className="top-nav__center">
+            <div className="mode-switch" role="group" aria-label="Simulation mode">
+              <button
+                type="button"
+                className={`mode-switch__btn ${mode === 'watch' ? 'mode-switch__btn--active' : ''}`}
+                aria-pressed={mode === 'watch'}
+                onClick={() => setMode('watch')}
+              >
+                Watch
+              </button>
+              <button
+                type="button"
+                className={`mode-switch__btn ${mode === 'try' ? 'mode-switch__btn--active' : ''}`}
+                aria-pressed={mode === 'try'}
+                onClick={() => setMode('try')}
+              >
+                Try it yourself
+              </button>
+            </div>
+
+            {mode === 'watch' && (
+              <nav aria-label="Primary sections">
+                <ul className="top-nav__links">
+                  <li>
+                    <a href="#domain" className="top-nav__link">
+                      Domain
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#deep-dives" className="top-nav__link">
+                      Slides 4–12
+                    </a>
+                  </li>
+                  <li>
+                    <a href="#references" className="top-nav__link">
+                      Refs
+                    </a>
+                  </li>
+                </ul>
+              </nav>
+            )}
+          </div>
 
           <HonestyBadge inHeader />
         </div>

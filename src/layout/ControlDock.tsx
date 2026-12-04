@@ -1,7 +1,11 @@
 import { useState } from 'react';
 import { Pause, Play, RotateCcw, SkipBack, SkipForward, SlidersHorizontal } from 'lucide-react';
 import { SCENARIO_LIST } from '../scenarios';
-import { useSimulationStore, type PlaybackSpeed } from '../engine/useSimulationStore';
+import {
+  useSimulationStore,
+  type PlaybackSpeed,
+  type TrySpeed,
+} from '../engine/useSimulationStore';
 import type { FaultConfig, ScenarioId } from '../engine/types';
 
 const FAULT_OPTIONS: Array<{ key: keyof FaultConfig; label: string }> = [
@@ -17,12 +21,14 @@ const FAULT_OPTIONS: Array<{ key: keyof FaultConfig; label: string }> = [
 
 export function ControlDock() {
   const {
+    mode,
     scenarioId,
     faults,
     events,
     currentStep,
     isPlaying,
     speed,
+    trySpeed,
     selectScenario,
     toggleFault,
     togglePlay,
@@ -30,15 +36,20 @@ export function ControlDock() {
     stepBackward,
     restart,
     setSpeed,
+    setTrySpeed,
   } = useSimulationStore();
 
   const [showFaults, setShowFaults] = useState(false);
   const speeds: PlaybackSpeed[] = [0.5, 1, 2];
+  const trySpeeds: Array<{ id: TrySpeed; label: string }> = [
+    { id: 'realtime', label: 'Realtime' },
+    { id: 'slowmo', label: 'Slow-mo' },
+  ];
 
   return (
     <div className="dock-pill-bar" role="region" aria-label="Simulation controls">
       {showFaults && (
-        <div className="dock-fault-strip" role="group" aria-label="Fault injection toggles">
+        <div className="dock-fault-popover" role="group" aria-label="Fault injection toggles">
           {FAULT_OPTIONS.map((opt) => (
             <button
               key={opt.key}
@@ -53,23 +64,39 @@ export function ControlDock() {
         </div>
       )}
 
-      {/* Single-row bottom dock */}
       <div className="dock-cluster">
-        <label htmlFor="scenario-select" className="sr-only">
-          Select scenario
-        </label>
-        <select
-          id="scenario-select"
-          className="dock-select-pill"
-          value={scenarioId}
-          onChange={(e) => selectScenario(e.target.value as ScenarioId, true)}
-        >
-          {SCENARIO_LIST.map((sc) => (
-            <option key={sc.id} value={sc.id}>
-              {sc.code}: {sc.title}
-            </option>
-          ))}
-        </select>
+        {mode === 'try' ? (
+          <div className="dock-speed-group" role="group" aria-label="Try-it packet speed">
+            {trySpeeds.map((ts) => (
+              <button
+                key={ts.id}
+                type="button"
+                className={`pill-btn pill-btn--sm ${trySpeed === ts.id ? 'pill-btn--active' : ''}`}
+                onClick={() => setTrySpeed(ts.id)}
+              >
+                {ts.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <>
+            <label htmlFor="scenario-select" className="sr-only">
+              Select scenario
+            </label>
+            <select
+              id="scenario-select"
+              className="dock-select-pill"
+              value={scenarioId}
+              onChange={(e) => selectScenario(e.target.value as ScenarioId, true)}
+            >
+              {SCENARIO_LIST.map((sc) => (
+                <option key={sc.id} value={sc.id}>
+                  {sc.code}: {sc.title}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
 
         <button
           type="button"
@@ -87,7 +114,7 @@ export function ControlDock() {
           className="circle-btn circle-btn--primary"
           onClick={togglePlay}
           aria-label={isPlaying ? 'Pause simulation' : 'Play simulation'}
-          title="Play / Pause (Space)"
+          title="Play / Pause"
         >
           {isPlaying ? (
             <Pause size={14} strokeWidth={1.75} />
@@ -117,18 +144,20 @@ export function ControlDock() {
           <RotateCcw size={13} strokeWidth={1.5} />
         </button>
 
-        <div className="dock-speed-group" role="group" aria-label="Playback speed">
-          {speeds.map((s) => (
-            <button
-              key={s}
-              type="button"
-              className={`pill-btn pill-btn--sm ${speed === s ? 'pill-btn--active' : ''}`}
-              onClick={() => setSpeed(s)}
-            >
-              {s}x
-            </button>
-          ))}
-        </div>
+        {mode === 'watch' && (
+          <div className="dock-speed-group" role="group" aria-label="Playback speed">
+            {speeds.map((s) => (
+              <button
+                key={s}
+                type="button"
+                className={`pill-btn pill-btn--sm ${speed === s ? 'pill-btn--active' : ''}`}
+                onClick={() => setSpeed(s)}
+              >
+                {s}x
+              </button>
+            ))}
+          </div>
+        )}
 
         <button
           type="button"

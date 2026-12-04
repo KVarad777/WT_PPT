@@ -1,4 +1,4 @@
-import { sampleEdgePoint, type NodeId } from '../scenes/architectureGraph';
+import { sampleEdgePoint, type NodeId } from './architectureGraph';
 
 export type PacketKind = 'flight' | 'ok' | 'err' | 'aborted';
 

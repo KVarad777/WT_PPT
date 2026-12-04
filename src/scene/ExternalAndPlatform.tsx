@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { EntityWrapper } from './EntityWrapper';
 import { NODE_WORLD_POS } from './worldLayout';
 import { clayBone, clayCharcoal, clayCoral, clayMint } from './sharedMaterials';
-import { useSimulationStore } from '../../engine/useSimulationStore';
+import { useSimulationStore } from '../engine/useSimulationStore';
 
 // Low-profile ground perimeter rectangle (bone colour, flat on ground plane)
 const PERIMETER_POINTS: Array<[number, number, number]> = [

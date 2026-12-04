@@ -12,7 +12,7 @@ import {
   clayYellow,
   ghostBackupMat,
 } from './sharedMaterials';
-import { useSimulationStore } from '../../engine/useSimulationStore';
+import { useSimulationStore } from '../engine/useSimulationStore';
 
 interface TableStackDef {
   name: string;
