@@ -64,51 +64,51 @@ const REFERENCES: ReferenceEntry[] = [
   },
   {
     id: '[12]',
-    label: 'Vitest & OpenTelemetry Concepts — Testing & Observability',
+    label: 'Vitest & Observability Concepts — Testing & Structured Logs',
     url: 'https://vitest.dev/guide/',
   },
 ];
 
 export function FooterSection() {
   return (
-    <footer id="references" className="site-footer" aria-labelledby="references-heading">
-      <div className="section-container">
-        <div className="footer-grid">
-          <div>
-            <p className="eyebrow">Honesty &amp; Presentation Scope</p>
-            <h2 id="references-heading" className="footer-title">
-              PRACTO / REQUEST JOURNEY
-            </h2>
-            <p className="footer-note">
-              Built for a university Web Technologies presentation. Every architecture slab, Express
-              middleware chain, SQL transaction, and ER table shown here is a conceptual teaching
-              model; Practo has not publicly disclosed its production source code or internal
-              infrastructure.
-            </p>
-            <HonestyBadge />
-          </div>
+    <footer
+      id="references"
+      className="footer-band interactive"
+      data-district="overview"
+      aria-labelledby="references-heading"
+    >
+      <div>
+        <span className="eyebrow">Honesty &amp; Presentation Scope</span>
+        <h2 id="references-heading" className="slide-headline" style={{ fontSize: '2.2rem' }}>
+          PRACTO / <span className="serif-italic-accent">REQUEST JOURNEY</span>
+        </h2>
+        <p className="slide-sentence">
+          Built for a university Web Technologies presentation. Every 3D district, Express
+          middleware chain, SQL transaction, and ER cylinder stack is a conceptual teaching model;
+          Practo has not disclosed its production stack or source code.
+        </p>
+        <HonestyBadge />
+      </div>
 
-          <div>
-            <p className="eyebrow" style={{ marginBottom: '12px' }}>
-              Slide References [1] – [12]
-            </p>
-            <ol className="ref-list">
-              {REFERENCES.map((ref) => (
-                <li key={ref.id} className="ref-item">
-                  <span className="ref-item__idx">{ref.id}</span>
-                  <a
-                    href={ref.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="ref-item__link"
-                  >
-                    {ref.label}
-                  </a>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </div>
+      <div>
+        <p className="eyebrow" style={{ marginBottom: 14 }}>
+          Slide References [1] – [12]
+        </p>
+        <ol className="ref-list">
+          {REFERENCES.map((ref) => (
+            <li key={ref.id} className="ref-item">
+              <span className="ref-item__idx">{ref.id}</span>
+              <a
+                href={ref.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ref-item__link"
+              >
+                {ref.label}
+              </a>
+            </li>
+          ))}
+        </ol>
       </div>
     </footer>
   );

@@ -1,127 +1,100 @@
-import { ArrowRight, CalendarCheck2, Clock, Scale, Search } from 'lucide-react';
-
 interface DomainStep {
-  number: string;
   title: string;
   description: string;
-  roles: Array<{ label: string; primary?: boolean }>;
-  basis: 'Verified from Practo’s public Book page' | 'Conceptual';
-  icon: typeof Search;
+  roles: string;
+  verified: boolean;
 }
 
 const DOMAIN_STEPS: DomainStep[] = [
   {
-    number: '01',
     title: 'Search',
-    description:
-      'Filter doctors and clinics by specialty, city, or consultation mode via GET query parameters.',
-    roles: [{ label: 'Patient', primary: true }, { label: 'Platform' }],
-    basis: 'Verified from Practo’s public Book page',
-    icon: Search,
+    description: 'Filter specialty, city, or consultation mode via GET query.',
+    roles: 'Patient · Platform',
+    verified: true,
   },
   {
-    number: '02',
     title: 'Compare',
-    description:
-      'Inspect clinic location, consultation fee, experience, and verified patient review summaries.',
-    roles: [{ label: 'Patient', primary: true }, { label: 'Doctor or clinic' }],
-    basis: 'Verified from Practo’s public Book page',
-    icon: Scale,
+    description: 'Inspect clinic, consultation fee, and verified reviews.',
+    roles: 'Patient · Doctor or clinic',
+    verified: true,
   },
   {
-    number: '03',
     title: 'Slots',
-    description:
-      'Fetch free time slots per clinic and date; abort stale in-flight fetches when switching doctors.',
-    roles: [
-      { label: 'Patient', primary: true },
-      { label: 'Doctor or clinic' },
-      { label: 'Platform' },
-    ],
-    basis: 'Conceptual',
-    icon: Clock,
+    description: 'Fetch free slots; abort stale requests when switching fast.',
+    roles: 'Patient · Clinic · Platform',
+    verified: false,
   },
   {
-    number: '04',
     title: 'Book',
-    description:
-      'Claim a single free slot inside an atomic database transaction and dispatch booking confirmation.',
-    roles: [
-      { label: 'Patient', primary: true },
-      { label: 'Platform' },
-      { label: 'Doctor or clinic' },
-    ],
-    basis: 'Conceptual',
-    icon: CalendarCheck2,
+    description: 'Claim one slot inside an atomic transaction and notify.',
+    roles: 'Patient · Platform · Clinic',
+    verified: false,
   },
 ];
 
+function HandDrawnArrow() {
+  return (
+    <svg
+      width="28"
+      height="16"
+      viewBox="0 0 28 16"
+      fill="none"
+      aria-hidden="true"
+      style={{ alignSelf: 'center', flexShrink: 0 }}
+    >
+      <path
+        d="M2 9 C9 6, 17 11, 25 8 M20 4 L26 8 L20 12"
+        stroke="#F5C542"
+        strokeWidth="1.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function DomainSection() {
   return (
-    <section id="domain" className="section-border" aria-labelledby="domain-heading">
-      <div className="section-container">
-        <div className="domain-header">
-          <div>
-            <p className="eyebrow">Slide 02 · Booking Domain Flow</p>
-            <h2 id="domain-heading" className="domain-header__title">
-              Four stages from discovery to confirmed slot
-            </h2>
-          </div>
+    <section
+      id="domain"
+      className="story-band story-band--right story-band--compact"
+      data-district="clients"
+      aria-labelledby="domain-heading"
+    >
+      <div className="story-copy interactive" style={{ maxWidth: 780 }}>
+        <span className="eyebrow">Slide 02 · Domain Flow</span>
+        <h2 id="domain-heading" className="slide-headline">
+          Four beats from <span className="serif-italic-accent">search</span> to slot
+        </h2>
+        <p className="slide-sentence">
+          Public discovery behaviour is verified from Practo&apos;s public Book page; slot locking
+          and transactional internals below are conceptual teaching models.
+        </p>
 
-          <div className="domain-legend">
-            <span className="tag-badge tag-badge--verified">
-              Verified from Practo&apos;s public Book page
-            </span>
-            <span className="tag-badge tag-badge--conceptual">Conceptual stack simulation</span>
-          </div>
-        </div>
-
-        <div className="domain-strip" role="list">
-          {DOMAIN_STEPS.map((step, idx) => {
-            const Icon = step.icon;
-            const isVerified = step.basis.startsWith('Verified');
-            return (
-              <article key={step.number} className="domain-step" role="listitem">
-                <div className="domain-step__top">
-                  <span className="domain-step__num">
-                    STEP {step.number}
-                    {idx < DOMAIN_STEPS.length - 1 ? (
-                      <ArrowRight
-                        size={11}
-                        strokeWidth={1.5}
-                        style={{ marginLeft: 6, verticalAlign: 'middle' }}
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </span>
-                  <span
-                    className={`tag-badge ${isVerified ? 'tag-badge--verified' : 'tag-badge--conceptual'}`}
-                    style={{ padding: '2px 6px', fontSize: '10px' }}
-                  >
-                    {isVerified ? 'Public Book page' : 'Conceptual'}
-                  </span>
-                </div>
-
-                <h3 className="domain-step__title">
-                  <Icon size={17} strokeWidth={1.5} color="var(--accent)" aria-hidden="true" />
-                  <span>{step.title}</span>
-                </h3>
-
-                <p className="domain-step__desc">{step.description}</p>
-
-                <div className="domain-step__roles" aria-label={`Actors in ${step.title}`}>
-                  {step.roles.map((r) => (
-                    <span
-                      key={r.label}
-                      className={`role-chip ${r.primary ? '' : 'role-chip--muted'}`}
-                    >
-                      {r.label}
-                    </span>
-                  ))}
-                </div>
-              </article>
-            );
-          })}
+        <div className="domain-flow" role="list">
+          {DOMAIN_STEPS.map((step, idx) => (
+            <div
+              key={step.title}
+              role="listitem"
+              style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}
+            >
+              <div className="domain-item">
+                <span
+                  className={`domain-item__tag ${
+                    step.verified ? 'domain-item__tag--verified' : 'domain-item__tag--conceptual'
+                  }`}
+                >
+                  {step.verified ? 'Verified · Public Book page' : 'Conceptual'}
+                </span>
+                <h3 className="domain-item__title">{step.title}</h3>
+                <p className="domain-item__desc">{step.description}</p>
+                <span className="eyebrow" style={{ fontSize: 10 }}>
+                  {step.roles}
+                </span>
+              </div>
+              {idx < DOMAIN_STEPS.length - 1 && <HandDrawnArrow />}
+            </div>
+          ))}
         </div>
       </div>
     </section>

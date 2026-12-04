@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownRight, Play } from 'lucide-react';
+import { ArrowDownRight, Orbit, Play } from 'lucide-react';
 import { HonestyBadge } from './LayoutShell';
+import { useSimulationStore } from '../engine/useSimulationStore';
 
 interface HeroSectionProps {
   requestCount: number;
@@ -22,6 +23,8 @@ export function HeroSection({
   onExploreArchitecture,
 }: HeroSectionProps) {
   const [clockText, setClockText] = useState(() => formatClock(new Date()));
+  const freeExplore = useSimulationStore((s) => s.freeExplore);
+  const setFreeExplore = useSimulationStore((s) => s.setFreeExplore);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -31,72 +34,59 @@ export function HeroSection({
   }, []);
 
   return (
-    <section id="hero" className="hero" aria-labelledby="hero-title">
-      {/* Faint isometric grid line-art behind hero (zero gradients) */}
-      <svg
-        className="hero__grid-bg"
-        width="100%"
-        height="100%"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-      >
-        <defs>
-          <pattern id="iso-hero-grid" width="64" height="32" patternUnits="userSpaceOnUse">
-            <path
-              d="M 32 0 L 64 16 L 32 32 L 0 16 Z"
-              fill="none"
-              stroke="#232830"
-              strokeWidth="1"
-            />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#iso-hero-grid)" />
-      </svg>
+    <section
+      id="hero"
+      className="story-band story-band--left hero-band"
+      data-district="overview"
+      aria-labelledby="hero-title"
+    >
+      <div className="story-copy interactive">
+        <span className="eyebrow">Web Technologies · Slides 01 – 12</span>
 
-      <div className="hero__inner">
-        <div>
-          <div className="hero__eyebrow-row">
-            <span className="eyebrow">Web Technologies Case Study</span>
-            <span className="hero__slide-tag">Slides 01 – 12</span>
-          </div>
+        <h1 id="hero-title" className="hero__headline">
+          How does one <span className="serif-italic-accent">booking</span> travel through the
+          stack?
+        </h1>
 
-          <h1 id="hero-title" className="hero__headline">
-            How does one <span className="hero__headline-accent">booking</span> travel through the
-            stack?
-          </h1>
+        <p className="hero__subline">React, Express and a database, one request at a time.</p>
 
-          <p className="hero__subline">React, Express and a database, one request at a time.</p>
+        <div className="hero__actions">
+          <button type="button" className="pill-btn pill-btn--primary" onClick={onRunBooking}>
+            <Play size={13} strokeWidth={1.5} aria-hidden="true" />
+            <span>Run the booking</span>
+          </button>
 
-          <div className="hero__actions">
-            <button type="button" className="btn btn--primary" onClick={onRunBooking}>
-              <Play size={14} strokeWidth={1.5} aria-hidden="true" />
-              <span>Run the booking</span>
-            </button>
-            <button type="button" className="btn" onClick={onExploreArchitecture}>
-              <span>Explore the architecture</span>
-              <ArrowDownRight size={14} strokeWidth={1.5} aria-hidden="true" />
-            </button>
-          </div>
+          <button type="button" className="pill-btn" onClick={onExploreArchitecture}>
+            <span>Explore the architecture</span>
+            <ArrowDownRight size={14} strokeWidth={1.5} aria-hidden="true" />
+          </button>
 
-          <div className="hero__mobile-honesty">
-            <HonestyBadge />
-          </div>
+          <button
+            type="button"
+            className={`pill-btn pill-btn--sm ${freeExplore ? 'pill-btn--active' : ''}`}
+            aria-pressed={freeExplore}
+            onClick={() => setFreeExplore(!freeExplore)}
+          >
+            <Orbit size={13} strokeWidth={1.5} aria-hidden="true" />
+            <span>{freeExplore ? 'Orbiting 3D' : 'Free Explore'}</span>
+          </button>
         </div>
 
-        <aside className="hero__telemetry" aria-label="Live simulation telemetry">
-          <div className="hero__telemetry-row">
-            <span className="hero__telemetry-key">Sim Clock</span>
-            <span className="hero__telemetry-val">{clockText}</span>
-          </div>
-          <div className="hero__telemetry-row">
-            <span className="hero__telemetry-key">Requests Emitted</span>
-            <span className="hero__telemetry-val">{String(requestCount).padStart(4, '0')} REQ</span>
-          </div>
-          <div className="hero__telemetry-row">
-            <span className="hero__telemetry-key">Runtime Mode</span>
-            <span className="hero__telemetry-val">IN-BROWSER / ZERO NETWORK</span>
-          </div>
-        </aside>
+        <div className="hero__mobile-honesty">
+          <HonestyBadge />
+        </div>
+      </div>
+
+      <div className="hero__telemetry-line interactive" aria-label="Live simulation telemetry">
+        <span>
+          CLOCK <strong>{clockText}</strong>
+        </span>
+        <span>
+          REQUESTS <strong>{String(requestCount).padStart(4, '0')}</strong>
+        </span>
+        <span>
+          MODE <strong>IN-BROWSER · ZERO NETWORK</strong>
+        </span>
       </div>
     </section>
   );
