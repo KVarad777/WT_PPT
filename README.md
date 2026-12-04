@@ -52,10 +52,10 @@ npm run build         # Production build in dist/
 ## Repository Layout
 
 - `src/engine/` — Mock Express router, ordered middleware pipeline, in-memory relational database, event stream builder, and Zustand store
-- `src/scenes/` — Isometric 2:1 projection geometry, slabs, nodes, and edge path samplers
+- `src/scenes/` — Low-poly 3D diorama (`react-three-fiber`, `@react-three/drei`, `@react-three/postprocessing` Outline/Vignette/SMAA), Lenis + GSAP scroll camera rail, plus 2D SVG fallback (`architectureGraph.ts`) for mobile & `prefers-reduced-motion`
 - `src/scenarios/` — Deterministic scenario event generators (`S1`–`S6`)
-- `src/components/` — Hero, Domain strip, Isometric board, Packet overlay, Control dock, Inspector drawer, code-split Deep-Dive panels, ER diagram, and Footer
-- `src/styles/` — Design tokens (`#0B0D10`, `#F5C542`), typography (`@fontsource/geist` & `@fontsource/geist-mono`), and responsive styles
+- `src/components/` — Asymmetric floating Hero, Domain strip, open-sheet Inspector, Pill Control Dock, typographic Slide 4–12 Deep-Dives, custom morphing cursor, and Footer
+- `src/styles/` — Diorama palette (`#0A0A0A`, `#16130F`, `#EDE7DB`, `#F5C542`, `#FF6B4A`, `#6EE7B7`), self-hosted `Instrument Serif`, `Geist`, and `Geist Mono` fonts, and static 3% film grain
 - `tests/` — Vitest tests for router middleware order, transaction rollback, and scenario streams
 - `docs/slide-map.md` — Slide-by-slide mapping from presentation deck to components
 
