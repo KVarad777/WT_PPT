@@ -1,6 +1,7 @@
 import type { ScenarioDefinition } from '../engine/eventStream';
 import type { FaultConfig, ScenarioId, SimEvent } from '../engine/types';
 import { InMemoryDatabase } from '../engine/database';
+import { buildS1SearchEvents, buildS2SlotAbortEvents } from './searchAndAbort';
 
 export const SCENARIOS: Record<ScenarioId, ScenarioDefinition> = {
   S1: {
@@ -9,7 +10,7 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDefinition> = {
     title: 'Doctor search',
     slides: 'Slides 3–4',
     summary: 'React encodes query state, hits cache/Express search module, and renders states.',
-    buildEvents: () => [],
+    buildEvents: buildS1SearchEvents,
   },
   S2: {
     id: 'S2',
@@ -17,7 +18,7 @@ export const SCENARIOS: Record<ScenarioId, ScenarioDefinition> = {
     title: 'Slot requests with abort',
     slides: 'Slides 3, 5',
     summary: 'Switching doctors aborts stale in-flight fetch via AbortController cleanup.',
-    buildEvents: () => [],
+    buildEvents: buildS2SlotAbortEvents,
   },
   S3: {
     id: 'S3',
