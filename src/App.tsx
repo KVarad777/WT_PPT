@@ -1,19 +1,20 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { LayoutShell } from './components/LayoutShell';
-import { HeroSection } from './components/HeroSection';
-import { DomainSection } from './components/DomainSection';
-import { SystemWorkspace } from './components/SystemWorkspace';
-import { ControlDock } from './components/ControlDock';
-import { LeftRail } from './components/LeftRail';
-import { InspectorDrawer } from './components/InspectorDrawer';
-import { FooterSection } from './components/FooterSection';
+import { LayoutShell } from './layout/LayoutShell';
+import { HeroSection } from './layout/HeroSection';
+import { DomainSection } from './layout/DomainSection';
+import { FallbackScene2D } from './layout/SystemWorkspace';
+import { ControlDock } from './layout/ControlDock';
+import { LeftRail } from './layout/LeftRail';
+import { InspectorDrawer } from './layout/InspectorDrawer';
+import { FooterSection } from './layout/FooterSection';
+import { MockBookingApp } from './app/MockBookingApp';
 import { useSimulationStore } from './engine/useSimulationStore';
-import { useScrollCameraRail } from './scenes/diorama/useScrollCameraRail';
+import { useScrollCameraRail } from './scene/useScrollCameraRail';
 import './styles/sections.css';
 import './styles/board.css';
 
-const DioramaStage = lazy(() => import('./scenes/diorama/DioramaStage'));
-const DeepDivePanels = lazy(() => import('./components/DeepDivePanels'));
+const DioramaStage = lazy(() => import('./scene/DioramaStage'));
+const DeepDivePanels = lazy(() => import('./layout/DeepDivePanels'));
 
 function RingLoader() {
   return (
@@ -26,13 +27,21 @@ function RingLoader() {
 
 export function App() {
   const {
+    mode,
     isPlaying,
     requestCount,
+    inspectorOpen,
+    domainStepIndex,
+    presenterActive,
     selectScenario,
     advanceFrame,
     togglePlay,
     stepForward,
     stepBackward,
+    setDomainStepIndex,
+    advancePresenterStep,
+    resetDemoData,
+    setPresenterActive,
   } = useSimulationStore();
 
   const [isMobile, setIsMobile] = useState(false);
@@ -56,43 +65,9 @@ export function App() {
 
   const use2DFallback = isMobile || reducedMotion;
 
-  useScrollCameraRail(!use2DFallback);
+  useScrollCameraRail(!use2DFallback && mode === 'watch');
 
-  // Fade scroll section text smoothly as it approaches the 120px bottom dock safe-area
-  useEffect(() => {
-    if (reducedMotion) return;
-    let rafId = 0;
-
-    const updateDockFade = () => {
-      const dockZoneTop = window.innerHeight - 135;
-      const blocks = document.querySelectorAll<HTMLElement>('.story-copy');
-      blocks.forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        if (rect.top > dockZoneTop) {
-          const dist = Math.min(1, (rect.top - dockZoneTop) / 90);
-          el.style.opacity = String(Math.max(0.08, 1 - dist * 0.92));
-        } else {
-          el.style.opacity = '1';
-        }
-      });
-    };
-
-    const onScroll = () => {
-      window.cancelAnimationFrame(rafId);
-      rafId = window.requestAnimationFrame(updateDockFade);
-    };
-
-    updateDockFade();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, [reducedMotion]);
-
-  // Single 60fps simulation ticker driving both 3D packets and 2D fallback
+  // 60fps simulation engine loop
   useEffect(() => {
     if (!isPlaying) return;
     let rafId = 0;
@@ -109,12 +84,26 @@ export function App() {
     return () => window.cancelAnimationFrame(rafId);
   }, [isPlaying, reducedMotion, advanceFrame]);
 
-  // Global keyboard shortcuts (Space = play/pause, Left/Right arrows = step)
+  // Keyboard navigation: Presenter (Space=next, R=reset) or Watch (Space=play/pause, Arrows=step)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (mode === 'try' && presenterActive) {
+        if (e.code === 'Space' && tag !== 'button' && tag !== 'a') {
+          e.preventDefault();
+          advancePresenterStep();
+          return;
+        }
+        if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey) {
+          e.preventDefault();
+          resetDemoData();
+          setPresenterActive(false);
+          return;
+        }
+      }
 
       if (e.code === 'Space' && tag !== 'button' && tag !== 'a') {
         e.preventDefault();
@@ -130,50 +119,101 @@ export function App() {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [togglePlay, stepForward, stepBackward]);
+  }, [
+    mode,
+    presenterActive,
+    togglePlay,
+    stepForward,
+    stepBackward,
+    advancePresenterStep,
+    resetDemoData,
+    setPresenterActive,
+  ]);
 
-  const scrollToSystem = () => {
-    document.getElementById('system')?.scrollIntoView({
+  const scrollToDomain = () => {
+    document.getElementById('domain')?.scrollIntoView({
       behavior: reducedMotion ? 'auto' : 'smooth',
     });
   };
 
   const handleRunBooking = () => {
     selectScenario('S3', true);
-    scrollToSystem();
+    scrollToDomain();
   };
 
   return (
     <LayoutShell>
-      {!use2DFallback && (
-        <Suspense fallback={<RingLoader />}>
-          <DioramaStage />
-        </Suspense>
-      )}
+      <div className={`stage-grid ${inspectorOpen ? 'stage-grid--with-inspector' : ''}`}>
+        {/* 1. LEFT COLUMN: Watch narrative OR Try-It working booking app */}
+        <div className="stage-left">
+          <div className="stage-left__inner">
+            {mode === 'try' ? (
+              <MockBookingApp />
+            ) : (
+              <>
+                <HeroSection
+                  requestCount={requestCount}
+                  onRunBooking={handleRunBooking}
+                  onExploreArchitecture={scrollToDomain}
+                />
+                <DomainSection />
+                <Suspense
+                  fallback={
+                    <div className="story-band">
+                      <span className="eyebrow">Loading slide sections…</span>
+                    </div>
+                  }
+                >
+                  <DeepDivePanels
+                    onNavigateToBoard={scrollToDomain}
+                    use2DFallback={use2DFallback}
+                  />
+                </Suspense>
+                <FooterSection />
+              </>
+            )}
+          </div>
+        </div>
 
-      <div className="scrolly-root">
-        <HeroSection
-          requestCount={requestCount}
-          onRunBooking={handleRunBooking}
-          onExploreArchitecture={scrollToSystem}
-        />
-        <DomainSection />
-        <SystemWorkspace use2DFallback={use2DFallback} reducedMotion={reducedMotion} />
-        <Suspense
-          fallback={
-            <div className="story-band">
-              <span className="eyebrow">Loading slide sections…</span>
-            </div>
-          }
-        >
-          <DeepDivePanels onNavigateToBoard={scrollToSystem} use2DFallback={use2DFallback} />
-        </Suspense>
-        <FooterSection />
+        {/* Seam step indicator (1-4 dots between text & scene columns) */}
+        {mode === 'watch' && (
+          <div className="seam-dots" aria-label="Domain stage indicator">
+            {[0, 1, 2, 3].map((dotIdx) => (
+              <button
+                key={dotIdx}
+                type="button"
+                className={`seam-dot ${domainStepIndex === dotIdx ? 'seam-dot--active' : ''}`}
+                aria-label={`Domain step ${dotIdx + 1}`}
+                onClick={() => {
+                  setDomainStepIndex(dotIdx);
+                  scrollToDomain();
+                }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* 2. RIGHT STICKY SCENE REGION: 3D Canvas / 2D Fallback + Left Rail + 72px Dock */}
+        <section id="system" className="stage-scene" aria-label="Interactive infrastructure scene">
+          <div className="scene-canvas-host">
+            {use2DFallback ? (
+              <FallbackScene2D reducedMotion={reducedMotion} />
+            ) : (
+              <Suspense fallback={<RingLoader />}>
+                <DioramaStage />
+              </Suspense>
+            )}
+            <LeftRail />
+          </div>
+
+          <div className="scene-dock-bar">
+            <ControlDock />
+          </div>
+        </section>
+
+        {/* 3. DEDICATED INSPECTOR COLUMN (340px, shrinks scene region instead of overlapping) */}
+        <InspectorDrawer />
       </div>
-
-      <LeftRail />
-      <ControlDock />
-      <InspectorDrawer />
     </LayoutShell>
   );
 }
