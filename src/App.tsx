@@ -1,7 +1,12 @@
+import { LayoutShell } from './components/LayoutShell';
+
 export function App() {
   return (
-    <main>
-      <h1>PRACTO / REQUEST JOURNEY</h1>
-    </main>
+    <LayoutShell>
+      <div className="section-container">
+        <p className="eyebrow">Request Journey</p>
+        <p>Shell initialized.</p>
+      </div>
+    </LayoutShell>
   );
 }
