@@ -1,4 +1,4 @@
-import type { NodeId } from '../scenes/architectureGraph';
+import type { NodeId } from '../scene/architectureGraph';
 
 export type ScenarioId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6';
 
@@ -35,17 +35,25 @@ export interface SpecializationRow {
   name: string;
 }
 
+export type AppMode = 'watch' | 'try';
+export type TryScreen = 'search' | 'doctor' | 'confirm' | 'result' | 'database';
+
 export interface DoctorRow {
   id: number;
   name: string;
   specializationId: number;
   clinic: string;
+  city: string;
+  mode: 'in-clinic' | 'video' | 'both';
+  rating: number;
+  experienceYears: number;
   feeInr: number;
 }
 
 export interface AvailabilityRow {
   id: number;
   doctorId: number;
+  date: string;
   slotTime: string;
   status: 'free' | 'booked';
 }

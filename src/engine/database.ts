@@ -9,6 +9,10 @@ import type {
   SpecializationRow,
 } from './types';
 
+export function getDemoDates(): string[] {
+  return ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08'];
+}
+
 function createInitialData(): DbSnapshot {
   const patients: PatientRow[] = [
     { id: 7, name: 'Ananya Rao', phone: '+91-98xxx-1042' },
@@ -27,6 +31,10 @@ function createInitialData(): DbSnapshot {
       name: 'Dr. Priya Sharma',
       specializationId: 1,
       clinic: 'Indiranagar Heart Clinic',
+      city: 'Bengaluru',
+      mode: 'both',
+      rating: 4.9,
+      experienceYears: 12,
       feeInr: 800,
     },
     {
@@ -34,6 +42,10 @@ function createInitialData(): DbSnapshot {
       name: 'Dr. Vikram Nair',
       specializationId: 1,
       clinic: 'Koramangala Care',
+      city: 'Bengaluru',
+      mode: 'in-clinic',
+      rating: 4.7,
+      experienceYears: 9,
       feeInr: 650,
     },
     {
@@ -41,15 +53,49 @@ function createInitialData(): DbSnapshot {
       name: 'Dr. Meera Iyer',
       specializationId: 2,
       clinic: 'Jayanagar Skin Studio',
+      city: 'Bengaluru',
+      mode: 'both',
+      rating: 4.8,
+      experienceYears: 10,
       feeInr: 600,
+    },
+    {
+      id: 104,
+      name: 'Dr. Kabir Sen',
+      specializationId: 2,
+      clinic: 'Bandra Skin & Hair',
+      city: 'Mumbai',
+      mode: 'video',
+      rating: 4.6,
+      experienceYears: 8,
+      feeInr: 550,
+    },
+    {
+      id: 105,
+      name: 'Dr. Asha Verma',
+      specializationId: 3,
+      clinic: 'HSR Kids Clinic',
+      city: 'Delhi',
+      mode: 'in-clinic',
+      rating: 4.9,
+      experienceYears: 14,
+      feeInr: 0,
     },
   ];
 
+  const dates = getDemoDates();
+
   const availability: AvailabilityRow[] = [
-    { id: 41, doctorId: 101, slotTime: '10:00 IST', status: 'free' },
-    { id: 42, doctorId: 101, slotTime: '10:30 IST', status: 'free' },
-    { id: 43, doctorId: 101, slotTime: '11:00 IST', status: 'free' },
-    { id: 44, doctorId: 102, slotTime: '10:00 IST', status: 'free' },
+    { id: 41, doctorId: 101, date: dates[0], slotTime: '10:00 IST', status: 'free' },
+    { id: 42, doctorId: 101, date: dates[0], slotTime: '10:30 IST', status: 'free' },
+    { id: 43, doctorId: 101, date: dates[0], slotTime: '11:00 IST', status: 'free' },
+    { id: 44, doctorId: 102, date: dates[0], slotTime: '10:00 IST', status: 'free' },
+    { id: 45, doctorId: 102, date: dates[1], slotTime: '14:00 IST', status: 'free' },
+    { id: 46, doctorId: 103, date: dates[0], slotTime: '11:30 IST', status: 'free' },
+    { id: 47, doctorId: 103, date: dates[0], slotTime: '12:00 IST', status: 'free' },
+    { id: 48, doctorId: 103, date: dates[1], slotTime: '16:00 IST', status: 'free' },
+    { id: 49, doctorId: 104, date: dates[0], slotTime: '15:00 IST', status: 'free' },
+    { id: 50, doctorId: 105, date: dates[0], slotTime: '09:30 IST', status: 'free' },
   ];
 
   const appointments: AppointmentRow[] = [
@@ -63,6 +109,7 @@ function createInitialData(): DbSnapshot {
   const reviews: ReviewRow[] = [
     { id: 301, doctorId: 101, patientId: 12, rating: 5 },
     { id: 302, doctorId: 102, patientId: 7, rating: 4 },
+    { id: 303, doctorId: 103, patientId: 7, rating: 5 },
   ];
 
   return {
@@ -117,7 +164,10 @@ export class InMemoryDatabase {
     this.data = createInitialData();
   }
 
-  searchDoctors(query: string): Array<DoctorRow & { specialization: string }> {
+  searchDoctors(
+    query: string,
+    filters?: { city?: string; mode?: 'all' | 'in-clinic' | 'video' },
+  ): Array<DoctorRow & { specialization: string }> {
     const normalized = query.trim().toLowerCase();
     return this.data.doctors
       .map((doc) => {
@@ -125,17 +175,30 @@ export class InMemoryDatabase {
           this.data.specializations.find((s) => s.id === doc.specializationId)?.name ?? 'General';
         return { ...doc, specialization: spec };
       })
-      .filter(
-        (d) =>
+      .filter((d) => {
+        const matchesQuery =
           normalized.length === 0 ||
           d.name.toLowerCase().includes(normalized) ||
           d.specialization.toLowerCase().includes(normalized) ||
-          d.clinic.toLowerCase().includes(normalized),
-      );
+          d.clinic.toLowerCase().includes(normalized) ||
+          // handle "dermatologist" -> "dermatology", "cardiologist" -> "cardiology"
+          (normalized.startsWith('derm') && d.specialization.toLowerCase().includes('derm')) ||
+          (normalized.startsWith('cardio') && d.specialization.toLowerCase().includes('cardio')) ||
+          (normalized.startsWith('pediat') && d.specialization.toLowerCase().includes('pediat'));
+
+        const matchesCity = !filters?.city || filters.city === 'All' || d.city === filters.city;
+
+        const matchesMode =
+          !filters?.mode || filters.mode === 'all' || d.mode === 'both' || d.mode === filters.mode;
+
+        return matchesQuery && matchesCity && matchesMode;
+      });
   }
 
-  getSlotsByDoctor(doctorId: number): AvailabilityRow[] {
-    return this.data.availability.filter((s) => s.doctorId === doctorId).map((s) => ({ ...s }));
+  getSlotsByDoctor(doctorId: number, date?: string): AvailabilityRow[] {
+    return this.data.availability
+      .filter((s) => s.doctorId === doctorId && (!date || s.date === date))
+      .map((s) => ({ ...s }));
   }
 
   findSlotById(slotId: number): AvailabilityRow | undefined {
@@ -143,11 +206,30 @@ export class InMemoryDatabase {
     return found ? { ...found } : undefined;
   }
 
+  findDoctorById(doctorId: number): (DoctorRow & { specialization: string }) | undefined {
+    const doc = this.data.doctors.find((d) => d.id === doctorId);
+    if (!doc) return undefined;
+    const spec =
+      this.data.specializations.find((s) => s.id === doc.specializationId)?.name ?? 'General';
+    return { ...doc, specialization: spec };
+  }
+
   setSlotStatus(slotId: number, status: AvailabilityRow['status']): void {
     const slot = this.data.availability.find((s) => s.id === slotId);
     if (slot) {
       slot.status = status;
     }
+  }
+
+  cancelAppointment(appointmentId: number): boolean {
+    const appt = this.data.appointments.find((a) => a.id === appointmentId);
+    if (!appt || appt.status === 'cancelled') return false;
+    appt.status = 'cancelled';
+    const slot = this.data.availability.find((s) => s.id === appt.slotId);
+    if (slot) {
+      slot.status = 'free';
+    }
+    return true;
   }
 
   beginTransaction(): TransactionHandle {
@@ -164,7 +246,6 @@ export class InMemoryDatabase {
     return {
       claimFreeSlot: (slotId: number) => {
         assertActive();
-        // Mirrors: UPDATE Availability SET status='booked' WHERE id=$1 AND status='free'
         const slot = staging.availability.find((s) => s.id === slotId && s.status === 'free');
         if (!slot) {
           return { rowCount: 0 };

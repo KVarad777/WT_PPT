@@ -12,6 +12,7 @@ import {
 
 export interface BookingOptions {
   requirePayment?: boolean;
+  amountInr?: number;
   simulatePaymentFailure?: boolean;
   simulateServerError?: boolean;
 }
@@ -54,7 +55,7 @@ export function bookSlotTransactional(
           'Payment capture declined; slot claim rolled back',
         );
       }
-      tx.insertPayment(appointment.id, 800, 'captured');
+      tx.insertPayment(appointment.id, options.amountInr ?? 800, 'captured');
     }
 
     tx.commit();
@@ -85,8 +86,13 @@ export function createPractoMockApp(
     '/api/doctors',
     jsonParser,
     namedMiddleware('doctorSearchHandler', (req) => {
+      if (getBookingOptions().simulateServerError) {
+        throw new Error('ECONNRESET: search database pool unavailable');
+      }
       const q = req.query?.q ?? '';
-      const doctors = db.searchDoctors(q);
+      const city = req.query?.city;
+      const mode = (req.query?.mode as 'all' | 'in-clinic' | 'video' | undefined) ?? 'all';
+      const doctors = db.searchDoctors(q, { city, mode });
       return {
         status: 200,
         body: { query: q, count: doctors.length, doctors },
@@ -100,14 +106,18 @@ export function createPractoMockApp(
     '/api/slots',
     jsonParser,
     namedMiddleware('slotListHandler', (req) => {
+      if (getBookingOptions().simulateServerError) {
+        throw new Error('ECONNRESET: slot database pool unavailable');
+      }
       const doctorId = Number(req.query?.doctorId ?? 101);
       if (!Number.isInteger(doctorId) || doctorId <= 0) {
         throw new HttpError(400, 'INVALID_DOCTOR_ID', 'doctorId must be a positive integer');
       }
-      const slots = db.getSlotsByDoctor(doctorId);
+      const date = req.query?.date;
+      const slots = db.getSlotsByDoctor(doctorId, date);
       return {
         status: 200,
-        body: { doctorId, slots },
+        body: { doctorId, date, slots },
         middlewareTrace: [],
       };
     }),

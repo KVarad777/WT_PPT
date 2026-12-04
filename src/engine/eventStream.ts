@@ -8,7 +8,7 @@ import type {
   ScenarioId,
   SimEvent,
 } from './types';
-import type { NodeId } from '../scenes/architectureGraph';
+import type { NodeId } from '../scene/architectureGraph';
 
 export interface ScenarioDefinition {
   id: ScenarioId;
