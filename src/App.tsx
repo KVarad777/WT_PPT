@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { LayoutShell } from './components/LayoutShell';
 import { HeroSection } from './components/HeroSection';
 import { DomainSection } from './components/DomainSection';
@@ -7,17 +8,19 @@ import { useSimulationStore } from './engine/useSimulationStore';
 import './styles/sections.css';
 import './styles/board.css';
 
+const DeepDivePanels = lazy(() => import('./components/DeepDivePanels'));
+
 export function App() {
   const requestCount = useSimulationStore((s) => s.requestCount);
   const selectScenario = useSimulationStore((s) => s.selectScenario);
 
-  const handleRunBooking = () => {
-    selectScenario('S3', true);
+  const scrollToSystem = () => {
     document.getElementById('system')?.scrollIntoView({ behavior: 'smooth' });
   };
 
-  const handleExploreArchitecture = () => {
-    document.getElementById('system')?.scrollIntoView({ behavior: 'smooth' });
+  const handleRunBooking = () => {
+    selectScenario('S3', true);
+    scrollToSystem();
   };
 
   return (
@@ -25,10 +28,21 @@ export function App() {
       <HeroSection
         requestCount={requestCount}
         onRunBooking={handleRunBooking}
-        onExploreArchitecture={handleExploreArchitecture}
+        onExploreArchitecture={scrollToSystem}
       />
       <DomainSection />
       <SystemWorkspace />
+      <Suspense
+        fallback={
+          <section className="section-border">
+            <div className="section-container">
+              <p className="eyebrow">Loading slide deep dives…</p>
+            </div>
+          </section>
+        }
+      >
+        <DeepDivePanels onNavigateToBoard={scrollToSystem} />
+      </Suspense>
       <FooterSection />
     </LayoutShell>
   );
