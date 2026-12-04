@@ -36,6 +36,9 @@ export function SystemWorkspace() {
     advanceFrame,
     selectNode,
     setFollowPacket,
+    togglePlay,
+    stepForward,
+    stepBackward,
   } = useSimulationStore();
 
   const [hoveredNode, setHoveredNode] = useState<ArchNode | null>(null);
@@ -69,6 +72,28 @@ export function SystemWorkspace() {
     rafId = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(rafId);
   }, [isPlaying, reducedMotion, advanceFrame]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+      if (e.code === 'Space' && tag !== 'button' && tag !== 'a') {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepForward();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepBackward();
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [togglePlay, stepForward, stepBackward]);
 
   const currentEvent = events[currentStep];
   const scenarioMeta = SCENARIOS[scenarioId];
@@ -173,6 +198,15 @@ export function SystemWorkspace() {
             {scenarioMeta.summary}
           </h2>
         </div>
+        <div className="eyebrow" aria-hidden="true">
+          Space: Play/Pause · ←/→: Step
+        </div>
+      </div>
+
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {currentEvent
+          ? `Step ${currentStep + 1} of ${events.length}: ${currentEvent.label}. ${currentEvent.payload}`
+          : ''}
       </div>
 
       <div className="system-workspace">

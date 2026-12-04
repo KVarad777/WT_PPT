@@ -112,6 +112,11 @@
   .node-arrival-pulse {
     animation: none;
   }
+
+  .data-row--changed {
+    animation: none;
+    background: rgba(245, 197, 66, 0.2);
+  }
 }
 
 /* Hover Tooltip */
