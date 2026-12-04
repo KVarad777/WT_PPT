@@ -16,6 +16,12 @@ export default defineConfig({
         manualChunks: {
           motion: ['motion/react'],
           icons: ['lucide-react'],
+          three: [
+            'three',
+            '@react-three/fiber',
+            '@react-three/drei',
+            '@react-three/postprocessing',
+          ],
         },
       },
     },

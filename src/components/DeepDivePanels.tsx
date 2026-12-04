@@ -12,11 +12,28 @@ import { ErDiagramPanel } from './ErDiagramPanel';
 
 interface DeepDivePanelsProps {
   onNavigateToBoard: () => void;
+  use2DFallback: boolean;
 }
 
-export function DeepDivePanels({ onNavigateToBoard }: DeepDivePanelsProps) {
+const ER_TABLE_META: Array<{ name: string; fields: string }> = [
+  { name: 'Patient', fields: 'id (PK), name, phone' },
+  { name: 'Doctor', fields: 'id (PK), name, specialization_id (FK), fee_inr' },
+  { name: 'Specialization', fields: 'id (PK), name' },
+  {
+    name: 'Availability(slot)',
+    fields: "id (PK), doctor_id (FK), slot_time, status ('free'|'booked')",
+  },
+  { name: 'Appointment', fields: 'id (PK), patient_id (FK), slot_id (FK UNIQUE), status' },
+  { name: 'Payment', fields: 'id (PK), appointment_id (FK), amount_inr, status' },
+  { name: 'Review', fields: 'id (PK), doctor_id (FK), patient_id (FK), rating (1..5)' },
+];
+
+export function DeepDivePanels({ onNavigateToBoard, use2DFallback }: DeepDivePanelsProps) {
   const jumpToScenarioStep = useSimulationStore((s) => s.jumpToScenarioStep);
   const setInspectorTab = useSimulationStore((s) => s.setInspectorTab);
+  const activeTableFocus = useSimulationStore((s) => s.activeTableFocus);
+  const setActiveTableFocus = useSimulationStore((s) => s.setActiveTableFocus);
+  const selectNode = useSimulationStore((s) => s.selectNode);
 
   const seeOnBoard = (
     scenarioId: ScenarioId,
@@ -28,7 +45,7 @@ export function DeepDivePanels({ onNavigateToBoard }: DeepDivePanelsProps) {
     onNavigateToBoard();
   };
 
-  // Mini-demo 1: Slide 4 React Search
+  // Slide 4: React Search
   const [searchQuery, setSearchQuery] = useState('Cardiology');
   const [simulateSearchErr, setSimulateSearchErr] = useState(false);
   const searchResults = useMemo(() => {
@@ -36,28 +53,20 @@ export function DeepDivePanels({ onNavigateToBoard }: DeepDivePanelsProps) {
     return db.searchDoctors(searchQuery);
   }, [searchQuery]);
 
-  // Mini-demo 2: Slide 5 Slot Abort
+  // Slide 5: Slot Abort
   const [abortEnabled, setAbortEnabled] = useState(true);
-  const [abortLog, setAbortLog] = useState<string[]>([
-    'Select a doctor switch mode to simulate overlapping fetch requests.',
-  ]);
+  const [abortStatus, setAbortStatus] = useState(
+    'Click Switch Doctor Fast to race Request A (#101) vs Request B (#102).',
+  );
   const runAbortMiniDemo = () => {
-    if (abortEnabled) {
-      setAbortLog([
-        '1. Fetch A (?doctorId=101) started',
-        '2. User switched to #102 -> useEffect cleanup called controllerA.abort()',
-        '3. Fetch B (?doctorId=102) resolved 200 OK -> ONLY Dr. Nair slots rendered',
-      ]);
-    } else {
-      setAbortLog([
-        '1. Fetch A (?doctorId=101) started (slow)',
-        '2. Fetch B (?doctorId=102) resolved 200 OK -> Dr. Nair rendered',
-        '3. BUG: Late Fetch A resolved after B and overwrote UI with Dr. Sharma slots!',
-      ]);
-    }
+    setAbortStatus(
+      abortEnabled
+        ? 'controllerA.abort() cancelled #101 — only Dr. Nair (#102) slots rendered.'
+        : 'BUG: Abort disabled — stale #101 response arrived late and overwrote #102!',
+    );
   };
 
-  // Mini-demo 3: Slide 7 Express Middleware
+  // Slide 7: Express Middleware
   const [hasToken, setHasToken] = useState(true);
   const [slotInput, setSlotInput] = useState('42');
   const middlewareResult = useMemo(() => {
@@ -72,430 +81,363 @@ export function DeepDivePanels({ onNavigateToBoard }: DeepDivePanelsProps) {
     });
   }, [hasToken, slotInput]);
 
-  // Mini-demo 4: Slide 8 Double Booking Race
-  const [raceOutcomes, setRaceOutcomes] = useState<
-    Array<{ lane: string; status: number; msg: string }>
-  >([]);
+  // Slide 8: Double Booking
+  const [raceLine, setRaceLine] = useState(
+    'Press Simulate to race Patient A (#7) vs Patient B (#12).',
+  );
   const runDoubleBookingMini = () => {
     const db = new InMemoryDatabase();
-    const out: Array<{ lane: string; status: number; msg: string }> = [];
+    const a = bookSlotTransactional(db, 7, 42);
+    let bMsg = '201';
     try {
-      const a = bookSlotTransactional(db, 7, 42);
-      out.push({ lane: 'Patient A (#7)', status: 201, msg: `COMMIT appt #${a.appointmentId}` });
+      bookSlotTransactional(db, 12, 42);
     } catch {
-      out.push({ lane: 'Patient A (#7)', status: 409, msg: 'ROLLBACK' });
+      bMsg = '409 SLOT_ALREADY_TAKEN (rowCount=0 -> ROLLBACK)';
     }
-    try {
-      const b = bookSlotTransactional(db, 12, 42);
-      out.push({ lane: 'Patient B (#12)', status: 201, msg: `COMMIT appt #${b.appointmentId}` });
-    } catch {
-      out.push({ lane: 'Patient B (#12)', status: 409, msg: 'rowCount=0 -> ROLLBACK -> 409' });
-    }
-    setRaceOutcomes(out);
+    setRaceLine(`Patient A: 201 (#${a.appointmentId}) · Patient B: ${bMsg}`);
   };
 
-  // Mini-demo 5: Slide 10 Payment Workflow
+  // Slide 10: Payment Workflow
   const [payFail, setPayFail] = useState(false);
 
+  const selectedErTable =
+    ER_TABLE_META.find((t) => t.name === activeTableFocus) ?? ER_TABLE_META[3];
+
   return (
-    <section id="deep-dives" className="section-border" aria-labelledby="deep-dives-heading">
-      <div className="section-container">
-        <div className="deep-dives-header">
-          <p className="eyebrow">Slides 04 – 12 · Technical Deep Dives</p>
-          <h2 id="deep-dives-heading" className="deep-dives-header__title">
-            Every slide concept backed by live state
+    <div id="deep-dives" aria-label="Slide deep dives">
+      {/* Slide 4: React Search */}
+      <section
+        className="story-band story-band--left"
+        data-district="edge"
+        aria-labelledby="slide-4-h"
+      >
+        <div className="story-copy interactive">
+          <span className="eyebrow">Slide 04 · React Search</span>
+          <h2 id="slide-4-h" className="slide-headline">
+            Encode the query, track four <span className="serif-italic-accent">states</span>
           </h2>
+          <p className="slide-sentence">
+            React encodes user input with <code>encodeURIComponent</code> before requesting{' '}
+            <code>GET /api/doctors?q=…</code> and switches across loading, ready, empty, and error
+            states.
+          </p>
+          <pre className="open-code">
+            {`const url = \`/api/doctors?q=\${encodeURIComponent(query)}\`;\nsetState(data.doctors.length ? 'ready' : 'empty');`}
+          </pre>
+          <div className="mini-pill-row">
+            <input
+              type="text"
+              className="mini-pill-input"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search specialty or doctor"
+            />
+            <button
+              type="button"
+              className={`pill-btn pill-btn--sm ${simulateSearchErr ? 'pill-btn--active' : ''}`}
+              onClick={() => setSimulateSearchErr((v) => !v)}
+            >
+              {simulateSearchErr ? '500 Error ON' : 'Simulate 500'}
+            </button>
+            <button
+              type="button"
+              className="pill-btn pill-btn--sm"
+              onClick={() => seeOnBoard('S1', 0, 'request')}
+            >
+              <span>See it on the board</span>
+              <ArrowUpRight size={12} strokeWidth={1.5} />
+            </button>
+          </div>
+          <div className="mono-status-line">
+            {simulateSearchErr
+              ? 'STATE error -> 500 INTERNAL_SERVER_ERROR'
+              : searchResults.length === 0
+                ? 'STATE empty -> 0 doctors matched'
+                : `STATE ready -> ${searchResults.map((d) => d.name).join(', ')}`}
+          </div>
         </div>
+      </section>
 
-        <div className="deep-dive-stack">
-          {/* Slide 4: React Search */}
-          <article className="deep-panel" aria-labelledby="panel-s4">
-            <div className="deep-panel__left">
-              <span className="eyebrow">Slide 04 · React Search</span>
-              <h3 id="panel-s4" className="deep-panel__title">
-                Query encoding and four explicit UI states
-              </h3>
-              <p className="deep-panel__copy">
-                React encodes user input with <code>encodeURIComponent</code> before requesting{' '}
-                <code>GET /api/doctors?q=…</code> and switches cleanly across loading, ready, empty,
-                and error states.
-              </p>
-              <ul className="deep-panel__points">
-                <li>Safe URL encoding prevents broken query strings for spaces or symbols.</li>
-                <li>Optional edge cache short-circuits repeated specialty searches.</li>
-              </ul>
-              <div className="deep-panel__cta">
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => seeOnBoard('S1', 0, 'request')}
-                >
-                  <span>See it on the board</span>
-                  <ArrowUpRight size={13} strokeWidth={1.5} />
-                </button>
-              </div>
-            </div>
+      {/* Slide 5: Slot Requests with Abort */}
+      <section
+        className="story-band story-band--right"
+        data-district="clients"
+        aria-labelledby="slide-5-h"
+      >
+        <div className="story-copy interactive">
+          <span className="eyebrow">Slide 05 · Race Conditions in React</span>
+          <h2 id="slide-5-h" className="slide-headline">
+            Cancel stale fetches with <span className="serif-italic-accent">abort</span>
+          </h2>
+          <p className="slide-sentence">
+            Switching doctors quickly leaves older slot fetches in flight. Returning{' '}
+            <code>() =&gt; controller.abort()</code> from <code>useEffect</code> stops stale data
+            from overwriting the fresh doctor&apos;s slots.
+          </p>
+          <pre className="open-code">
+            {`useEffect(() => {\n  const c = new AbortController();\n  fetch(\`/api/slots?doctorId=\${id}\`, { signal: c.signal });\n  return () => c.abort();\n}, [id]);`}
+          </pre>
+          <div className="mini-pill-row">
+            <button
+              type="button"
+              className={`pill-btn pill-btn--sm ${abortEnabled ? 'pill-btn--active' : ''}`}
+              onClick={() => setAbortEnabled(true)}
+            >
+              Abort ON
+            </button>
+            <button
+              type="button"
+              className={`pill-btn pill-btn--sm ${!abortEnabled ? 'pill-btn--active' : ''}`}
+              onClick={() => setAbortEnabled(false)}
+            >
+              Disable Abort
+            </button>
+            <button type="button" className="pill-btn pill-btn--sm" onClick={runAbortMiniDemo}>
+              Switch Doctor Fast
+            </button>
+            <button
+              type="button"
+              className="pill-btn pill-btn--sm"
+              onClick={() => seeOnBoard('S2', 2, 'code')}
+            >
+              <span>See it on the board</span>
+              <ArrowUpRight size={12} strokeWidth={1.5} />
+            </button>
+          </div>
+          <div
+            className="mono-status-line"
+            style={{ color: abortStatus.includes('BUG') ? 'var(--coral)' : 'var(--mint)' }}
+          >
+            {abortStatus}
+          </div>
+        </div>
+      </section>
 
-            <div className="deep-panel__right">
-              <div className="mini-demo-bar">
-                <input
-                  type="text"
-                  className="mini-input"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  aria-label="Search specialty or doctor"
-                  placeholder="Try Cardiology, Dermatology, or XYZ"
-                />
-                <button
-                  type="button"
-                  className={`fault-chip ${simulateSearchErr ? 'fault-chip--active' : ''}`}
-                  onClick={() => setSimulateSearchErr((v) => !v)}
-                >
-                  {simulateSearchErr ? '500 Error ON' : 'Simulate 500'}
-                </button>
-              </div>
-              <div className="mono" style={{ fontSize: 11, color: 'var(--accent)' }}>
-                GET /api/doctors?q={encodeURIComponent(searchQuery)}
-              </div>
-              <div className="mini-card-list">
-                {simulateSearchErr ? (
-                  <div className="mini-row mini-row--err">
-                    <span>UI State: error</span>
-                    <span className="mono">500 INTERNAL_SERVER_ERROR</span>
-                  </div>
-                ) : searchResults.length === 0 ? (
-                  <div className="mini-row mini-row--accent">
-                    <span>UI State: empty</span>
-                    <span className="mono">0 doctors matched</span>
-                  </div>
-                ) : (
-                  searchResults.map((d) => (
-                    <div key={d.id} className="mini-row mini-row--ok">
-                      <span>
-                        {d.name} ({d.specialization})
-                      </span>
-                      <span className="mono">₹{d.feeInr}</span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </article>
+      {/* Slide 7: Express Routes & Middleware */}
+      <section
+        className="story-band story-band--left"
+        data-district="backend"
+        aria-labelledby="slide-7-h"
+      >
+        <div className="story-copy interactive">
+          <span className="eyebrow">Slide 07 · Express Middleware Conveyor</span>
+          <h2 id="slide-7-h" className="slide-headline">
+            Four gates before the <span className="serif-italic-accent">database</span>
+          </h2>
+          <p className="slide-sentence">
+            Every booking request passes through <code>jsonParser</code> → <code>requireLogin</code>{' '}
+            → <code>validateSlotBody</code> → <code>handler</code>, with errors routed cleanly to{' '}
+            <code>errorMiddleware</code>.
+          </p>
+          <pre className="open-code">
+            {`router.post('/api/appointments', jsonParser, requireLogin, validateSlotBody, handler);`}
+          </pre>
+          <div className="mini-pill-row">
+            <button
+              type="button"
+              className={`pill-btn pill-btn--sm ${hasToken ? 'pill-btn--active' : ''}`}
+              onClick={() => setHasToken((v) => !v)}
+            >
+              {hasToken ? 'Token: Valid' : 'Token: Missing'}
+            </button>
+            <input
+              type="text"
+              className="mini-pill-input"
+              style={{ minWidth: 90, maxWidth: 110 }}
+              value={slotInput}
+              onChange={(e) => setSlotInput(e.target.value)}
+              aria-label="Test slotId input"
+            />
+            <button
+              type="button"
+              className="pill-btn pill-btn--sm"
+              onClick={() => seeOnBoard('S3', 2, 'code')}
+            >
+              <span>See it on the board</span>
+              <ArrowUpRight size={12} strokeWidth={1.5} />
+            </button>
+          </div>
+          <div className="mono-status-line">
+            HTTP {middlewareResult.status} · {middlewareResult.middlewareTrace.join(' → ')}
+          </div>
+        </div>
+      </section>
 
-          {/* Slide 5: Slot Requests with Abort */}
-          <article className="deep-panel" aria-labelledby="panel-s5">
-            <div className="deep-panel__left">
-              <span className="eyebrow">Slide 05 · Race Conditions in React</span>
-              <h3 id="panel-s5" className="deep-panel__title">
-                Slot requests with AbortController cleanup
-              </h3>
-              <p className="deep-panel__copy">
-                Switching doctors or dates rapidly leaves older HTTP requests in flight. Returning{' '}
-                <code>() =&gt; controller.abort()</code> from <code>useEffect</code> prevents stale
-                responses from overwriting newer UI state.
-              </p>
-              <div className="deep-panel__cta">
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => seeOnBoard('S2', 2, 'code')}
-                >
-                  <span>See it on the board</span>
-                  <ArrowUpRight size={13} strokeWidth={1.5} />
-                </button>
-              </div>
-            </div>
+      {/* Slide 8: Double-Booking Transaction */}
+      <section
+        className="story-band story-band--right"
+        data-district="data"
+        aria-labelledby="slide-8-h"
+      >
+        <div className="story-copy interactive">
+          <span className="eyebrow">Slide 08 · Atomic Concurrency</span>
+          <h2 id="slide-8-h" className="slide-headline">
+            Two clicks, one <span className="serif-italic-accent">winner</span>
+          </h2>
+          <p className="slide-sentence">
+            Checking availability in JavaScript races under concurrency. An atomic{' '}
+            <code>UPDATE ... WHERE status=&apos;free&apos;</code> awards <code>rowCount = 1</code>{' '}
+            to the first transaction and forces the second to <code>ROLLBACK</code> with 409.
+          </p>
+          <pre className="open-code">
+            {`UPDATE Availability SET status = 'booked' WHERE id = $1 AND status = 'free';`}
+          </pre>
+          <div className="mini-pill-row">
+            <button type="button" className="pill-btn pill-btn--sm" onClick={runDoubleBookingMini}>
+              Simulate Simultaneous Click
+            </button>
+            <button
+              type="button"
+              className="pill-btn pill-btn--sm"
+              onClick={() => seeOnBoard('S4', 2, 'data')}
+            >
+              <span>See it on the board</span>
+              <ArrowUpRight size={12} strokeWidth={1.5} />
+            </button>
+          </div>
+          <div className="mono-status-line">{raceLine}</div>
+        </div>
+      </section>
 
-            <div className="deep-panel__right">
-              <div className="mini-demo-bar">
-                <button
-                  type="button"
-                  className={`fault-chip ${abortEnabled ? 'fault-chip--active' : ''}`}
-                  onClick={() => setAbortEnabled(true)}
-                >
-                  AbortController ON
-                </button>
-                <button
-                  type="button"
-                  className={`fault-chip ${!abortEnabled ? 'fault-chip--active' : ''}`}
-                  onClick={() => setAbortEnabled(false)}
-                >
-                  Disable Abort (Bug)
-                </button>
-                <button type="button" className="btn btn--sm" onClick={runAbortMiniDemo}>
-                  Switch Doctor Fast
-                </button>
-              </div>
-              <div className="mini-card-list">
-                {abortLog.map((line, i) => (
-                  <div
-                    key={line}
-                    className={`mini-row ${
-                      line.includes('BUG')
-                        ? 'mini-row--err'
-                        : i === abortLog.length - 1
-                          ? 'mini-row--ok'
-                          : ''
-                    }`}
-                  >
-                    <span className="mono">{line}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </article>
+      {/* Slide 10: Booking & Payment Workflow */}
+      <section
+        className="story-band story-band--left"
+        data-district="external"
+        aria-labelledby="slide-10-h"
+      >
+        <div className="story-copy interactive">
+          <span className="eyebrow">Slide 10 · Booking &amp; Payment Lifecycle</span>
+          <h2 id="slide-10-h" className="slide-headline">
+            Commit or <span className="serif-italic-accent">rollback</span> together
+          </h2>
+          <p className="slide-sentence">
+            When payment capture fails at the external gateway, the uncommitted transaction rolls
+            back so slot #42 immediately returns to <code>free</code>.
+          </p>
+          <pre className="open-code">
+            {`if (!charge.ok) { await tx.rollback(); return res.status(402).json({ error: 'PAYMENT_FAILED' }); }`}
+          </pre>
+          <div className="mini-pill-row">
+            <button
+              type="button"
+              className={`pill-btn pill-btn--sm ${!payFail ? 'pill-btn--active' : ''}`}
+              onClick={() => setPayFail(false)}
+            >
+              Capture OK
+            </button>
+            <button
+              type="button"
+              className={`pill-btn pill-btn--sm ${payFail ? 'pill-btn--active' : ''}`}
+              onClick={() => setPayFail(true)}
+            >
+              Payment Fails
+            </button>
+            <button
+              type="button"
+              className="pill-btn pill-btn--sm"
+              onClick={() => seeOnBoard('S5', 0, 'code')}
+            >
+              <span>See it on the board</span>
+              <ArrowUpRight size={12} strokeWidth={1.5} />
+            </button>
+          </div>
+          <div
+            className="mono-status-line"
+            style={{ color: payFail ? 'var(--coral)' : 'var(--mint)' }}
+          >
+            {payFail
+              ? '402 DECLINED -> ROLLBACK -> slot #42 remains free'
+              : '200 CAPTURED -> COMMIT -> SMS confirmation dispatched'}
+          </div>
+        </div>
+      </section>
 
-          {/* Slide 7: Express Routes & Middleware */}
-          <article className="deep-panel" aria-labelledby="panel-s7">
-            <div className="deep-panel__left">
-              <span className="eyebrow">Slide 07 · Express Pipeline</span>
-              <h3 id="panel-s7" className="deep-panel__title">
-                Ordered middleware chain and central error handler
-              </h3>
-              <p className="deep-panel__copy">
-                Requests flow strictly through <code>jsonParser</code> → <code>requireLogin</code> →{' '}
-                <code>validateSlotBody</code> → <code>handler</code>, with any thrown error routed
-                to <code>errorMiddleware</code>.
-              </p>
-              <div className="deep-panel__cta">
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => seeOnBoard('S3', 2, 'code')}
-                >
-                  <span>See it on the board</span>
-                  <ArrowUpRight size={13} strokeWidth={1.5} />
-                </button>
-              </div>
-            </div>
+      {/* Slide 11: ER Diagram (3D cylinder stacks + 2D fallback) */}
+      <section
+        className="story-band story-band--right"
+        data-district="data"
+        aria-labelledby="slide-11-h"
+      >
+        <div className="story-copy interactive" style={{ maxWidth: 620 }}>
+          <span className="eyebrow">Slide 11 · Relational ER Model</span>
+          <h2 id="slide-11-h" className="slide-headline">
+            Seven <span className="serif-italic-accent">cylinder</span> stacks in the vault
+          </h2>
+          <p className="slide-sentence">
+            Select any entity pill (or click a cylinder stack in the 3D Data Vault) to highlight its
+            relations and inspect its primary and foreign keys.
+          </p>
 
-            <div className="deep-panel__right">
-              <div className="mini-demo-bar">
-                <button
-                  type="button"
-                  className={`fault-chip ${hasToken ? 'fault-chip--active' : ''}`}
-                  onClick={() => setHasToken((v) => !v)}
-                >
-                  {hasToken ? 'Session Token: Valid' : 'Session Token: Missing'}
-                </button>
-                <input
-                  type="text"
-                  className="mini-input"
-                  value={slotInput}
-                  onChange={(e) => setSlotInput(e.target.value)}
-                  aria-label="Test slotId input"
-                  style={{ maxWidth: 110 }}
-                />
-              </div>
-              <div className="mini-row mini-row--accent">
-                <span className="mono">Trace</span>
-                <span className="mono">{middlewareResult.middlewareTrace.join(' → ')}</span>
-              </div>
-              <div
-                className={`mini-row ${
-                  middlewareResult.status < 300 ? 'mini-row--ok' : 'mini-row--err'
+          <div className="mini-pill-row" style={{ justifyContent: 'flex-end' }}>
+            {ER_TABLE_META.map((t) => (
+              <button
+                key={t.name}
+                type="button"
+                className={`pill-btn pill-btn--sm ${
+                  selectedErTable.name === t.name ? 'pill-btn--active' : ''
                 }`}
+                onClick={() => {
+                  setActiveTableFocus(t.name);
+                  selectNode('db-primary');
+                  setInspectorTab('data');
+                }}
               >
-                <span className="mono">HTTP {middlewareResult.status}</span>
-                <span className="mono">{JSON.stringify(middlewareResult.body)}</span>
-              </div>
-            </div>
-          </article>
+                {t.name}
+              </button>
+            ))}
+          </div>
 
-          {/* Slide 8: Double-Booking Transaction */}
-          <article className="deep-panel" aria-labelledby="panel-s8">
-            <div className="deep-panel__left">
-              <span className="eyebrow">Slide 08 · Concurrency Control</span>
-              <h3 id="panel-s8" className="deep-panel__title">
-                Atomic UPDATE prevents double-booking slot #42
-              </h3>
-              <p className="deep-panel__copy">
-                Checking availability in JavaScript before updating creates a TOCTOU race. Instead,
-                <code>
-                  UPDATE Availability SET status=&apos;booked&apos; WHERE id=$1 AND
-                  status=&apos;free&apos;
-                </code>{' '}
-                claims the row atomically under a database lock.
-              </p>
-              <div className="deep-panel__cta">
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => seeOnBoard('S4', 2, 'data')}
-                >
-                  <span>See it on the board</span>
-                  <ArrowUpRight size={13} strokeWidth={1.5} />
-                </button>
-              </div>
-            </div>
+          <pre className="open-code" style={{ width: '100%' }}>
+            {`${selectedErTable.name} -> ${selectedErTable.fields}`}
+          </pre>
 
-            <div className="deep-panel__right">
-              <div className="mini-demo-bar">
-                <button type="button" className="btn btn--sm" onClick={runDoubleBookingMini}>
-                  Simulate Simultaneous Click on Slot #42
-                </button>
-              </div>
-              <div className="mini-card-list">
-                {raceOutcomes.length === 0 ? (
-                  <div className="mini-row">
-                    <span className="mono" style={{ color: 'var(--muted)' }}>
-                      Click above to race Patient A (#7) and Patient B (#12)
-                    </span>
-                  </div>
-                ) : (
-                  raceOutcomes.map((r) => (
-                    <div
-                      key={r.lane}
-                      className={`mini-row ${r.status === 201 ? 'mini-row--ok' : 'mini-row--err'}`}
-                    >
-                      <span className="mono">{r.lane}</span>
-                      <span className="mono">
-                        {r.status} · {r.msg}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </article>
+          {use2DFallback && <ErDiagramPanel />}
 
-          {/* Slide 10: Booking & Payment Workflow */}
-          <article className="deep-panel" aria-labelledby="panel-s10">
-            <div className="deep-panel__left">
-              <span className="eyebrow">Slide 10 · End-to-End Booking Workflow</span>
-              <h3 id="panel-s10" className="deep-panel__title">
-                Slot hold, optional payment capture, and notifications
-              </h3>
-              <p className="deep-panel__copy">
-                When upfront payment is enabled, the gateway capture happens inside the booking
-                lifecycle. A declined payment triggers <code>ROLLBACK</code> so the slot never stays
-                stuck in <code>booked</code>.
-              </p>
-              <div className="deep-panel__cta">
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => seeOnBoard('S5', 0, 'code')}
-                >
-                  <span>See it on the board</span>
-                  <ArrowUpRight size={13} strokeWidth={1.5} />
-                </button>
-              </div>
-            </div>
-
-            <div className="deep-panel__right">
-              <div className="mini-demo-bar">
-                <button
-                  type="button"
-                  className={`fault-chip ${!payFail ? 'fault-chip--active' : ''}`}
-                  onClick={() => setPayFail(false)}
-                >
-                  Gateway: Capture OK
-                </button>
-                <button
-                  type="button"
-                  className={`fault-chip ${payFail ? 'fault-chip--active' : ''}`}
-                  onClick={() => setPayFail(true)}
-                >
-                  Gateway: Payment Fails
-                </button>
-              </div>
-              <div className="mini-card-list">
-                <div className="mini-row mini-row--accent">
-                  <span className="mono">1. BEGIN + Hold Slot #42</span>
-                  <span className="mono">uncommitted</span>
-                </div>
-                <div className={`mini-row ${payFail ? 'mini-row--err' : 'mini-row--ok'}`}>
-                  <span className="mono">2. Payment Gateway Capture (₹800)</span>
-                  <span className="mono">{payFail ? '402 DECLINED' : '200 CAPTURED'}</span>
-                </div>
-                <div className={`mini-row ${payFail ? 'mini-row--err' : 'mini-row--ok'}`}>
-                  <span className="mono">3. Transaction Resolution</span>
-                  <span className="mono">
-                    {payFail ? 'ROLLBACK -> slot #42 free' : 'COMMIT -> SMS + Email sent'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </article>
-
-          {/* Slide 11: ER Diagram */}
-          <article className="deep-panel" aria-labelledby="panel-s11">
-            <div className="deep-panel__left">
-              <span className="eyebrow">Slide 11 · Relational Schema</span>
-              <h3 id="panel-s11" className="deep-panel__title">
-                Seven normalized tables backing the booking engine
-              </h3>
-              <p className="deep-panel__copy">
-                Foreign keys and unique constraints on <code>Appointment.slot_id</code> guarantee
-                referential integrity even under concurrent requests. Click any entity on the right
-                to inspect its keys.
-              </p>
-              <div className="deep-panel__cta">
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => seeOnBoard('S3', 4, 'data')}
-                >
-                  <span>See it on the board</span>
-                  <ArrowUpRight size={13} strokeWidth={1.5} />
-                </button>
-              </div>
-            </div>
-
-            <div className="deep-panel__right">
-              <ErDiagramPanel />
-            </div>
-          </article>
-
-          {/* Slide 12: Security, Testing & Monitoring */}
-          <article className="deep-panel" aria-labelledby="panel-s12">
-            <div className="deep-panel__left">
-              <span className="eyebrow">Slide 12 · Hardening &amp; Observability</span>
-              <h3 id="panel-s12" className="deep-panel__title">
-                Security boundaries, automated tests, and structured logs
-              </h3>
-              <p className="deep-panel__copy">
-                Patient identity is always derived from the verified session, never trusted from
-                <code>req.body.patientId</code>. Automated Vitest suites verify middleware ordering,
-                transaction rollback, and 409 conflicts.
-              </p>
-              <div className="deep-panel__cta">
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => seeOnBoard('S6', 0, 'log')}
-                >
-                  <span>See it on the board</span>
-                  <ArrowUpRight size={13} strokeWidth={1.5} />
-                </button>
-              </div>
-            </div>
-
-            <div className="deep-panel__right">
-              <div className="mini-card-list">
-                <div className="mini-row mini-row--ok">
-                  <span className="mono">TLS 1.3 + Session Auth</span>
-                  <span className="mono">401 on missing token</span>
-                </div>
-                <div className="mini-row mini-row--ok">
-                  <span className="mono">Server-Side Ownership</span>
-                  <span className="mono">req.session.userId only</span>
-                </div>
-                <div className="mini-row mini-row--accent">
-                  <span className="mono">Structured Logs &amp; Alerts</span>
-                  <span className="mono">method · path · status · ms</span>
-                </div>
-                <div className="mini-row mini-row--ok">
-                  <span className="mono">Vitest Engine Suite</span>
-                  <span className="mono">middleware · tx · 409</span>
-                </div>
-              </div>
-            </div>
-          </article>
+          <div className="mini-pill-row">
+            <button
+              type="button"
+              className="pill-btn pill-btn--sm"
+              onClick={() => seeOnBoard('S3', 4, 'data')}
+            >
+              <span>See it on the board</span>
+              <ArrowUpRight size={12} strokeWidth={1.5} />
+            </button>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* Slide 12: Security, Testing & Monitoring */}
+      <section
+        className="story-band story-band--left"
+        data-district="platform"
+        aria-labelledby="slide-12-h"
+      >
+        <div className="story-copy interactive">
+          <span className="eyebrow">Slide 12 · Hardening &amp; Observability</span>
+          <h2 id="slide-12-h" className="slide-headline">
+            Session <span className="serif-italic-accent">identity</span>, tests and alerts
+          </h2>
+          <p className="slide-sentence">
+            Patient ID is always read from <code>req.session.userId</code>, never{' '}
+            <code>req.body.patientId</code>. Automated Vitest suites verify middleware ordering,
+            rollback integrity, and 409 conflicts.
+          </p>
+          <pre className="open-code">
+            {`const patientId = req.session.userId; // never req.body.patientId`}
+          </pre>
+          <div className="mini-pill-row">
+            <button
+              type="button"
+              className="pill-btn pill-btn--sm"
+              onClick={() => seeOnBoard('S6', 0, 'log')}
+            >
+              <span>See failure tour on the board</span>
+              <ArrowUpRight size={12} strokeWidth={1.5} />
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }
 
